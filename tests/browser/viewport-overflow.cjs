@@ -4,7 +4,7 @@ module.exports=async(context,url)=>{
  const page=await context.newPage();await page.setViewportSize({width:390,height:844});
  await page.route('**/characters/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="teal"/></svg>'}));
  await page.goto(url);await page.waitForFunction(()=>window.ImmersiveGroups?.getStatus().status==='ready');
- await page.addStyleTag({content:'html{transform:translateZ(0)}body{height:100dvh;overflow:hidden}#sheld{position:fixed;inset:0}#extensions_settings{display:none}'});
+ await page.addStyleTag({content:'html{transform:translateZ(0)}body{height:100dvh;overflow:hidden}#sheld{position:fixed;inset:0}#extensions_settings,#extensions_settings2{display:none}'});
  const measure=async()=>{
   await page.evaluate(()=>window.scrollTo(100000,100000));
   const data=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,x:scrollX,y:scrollY}));
