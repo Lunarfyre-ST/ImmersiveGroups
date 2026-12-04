@@ -12,17 +12,17 @@ export function setupBackgroundDefaults({settings,characters,readFiles,pick,matc
     const scope=()=>JSON.stringify([chatKey(),avatars()]);
     const report=text=>{if(status)status.textContent=text;lastResult=text;window.dispatchEvent(new Event('ig-background-default-status'));};
     const flushSave=()=>{if(!dirtySave)return;dirtySave=false;saveSettingsDebounced.flush?.();};
-    function saveChoice(file){
+    function saveChoice(file,{recent=true}={}){
         const key=chatKey();
         if(!key||typeof file!=='string'||!file)return false;
         Object.defineProperty(settings().backgroundChatChoices||={},key,{value:file,writable:true,enumerable:true,configurable:true});
-        rememberBackgroundChoice(settings(),file);
+        if(recent)rememberBackgroundChoice(settings(),file);
         dirtySave=true;saveSettingsDebounced();
         return true;
     }
     function cancel(){clearTimeout(timer);epoch++;pendingScope='';}
-    function manual(file){cancel();stoppedScope=scope();saveChoice(file);report('Manual background choice kept for this chat.');}
-    function remember(file){cancel();stoppedScope=scope();if(saveChoice(file))report(`Saved ${file} for this chat.`);}
+    function manual(file){cancel();stoppedScope=scope();saveChoice(file,{recent:true});report('Manual background choice kept for this chat.');}
+    function remember(file){cancel();stoppedScope=scope();if(saveChoice(file,{recent:false}))report(`Saved ${file} for this chat.`);}
     async function apply(token,expected){
         const valid=()=>token===epoch&&scope()===expected&&settings().backgroundAutoLoad&&stoppedScope!==expected&&!chat_metadata?.custom_background;
         if(token===epoch&&scope()===expected&&settings().backgroundAutoLoad&&stoppedScope!==expected&&chat_metadata?.custom_background){pendingScope='';report('Blocked by native chat background lock.');return;}
