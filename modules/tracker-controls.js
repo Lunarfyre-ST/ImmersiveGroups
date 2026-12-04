@@ -173,107 +173,197 @@ function renderStatEditor(container, stats, onSave) {
     container.append(list, addStat);
 }
 
-function renderQuickPanel(host) {
-    if (!host) return;
-    const state = getTrackerState();
-    host.replaceChildren();
+const expandedCards = new Map();
+let awayGroupOpen = false;
 
-    const wrap = el('div');
-    wrap.className = 'ig-tracker-quick-panel';
+function statKind(name) {
+    const k = String(name || '').trim().toLowerCase();
+    if (k.includes('trust') || k.includes('loyal')) return 'trust';
+    if (k.includes('stress') || k.includes('fear') || k.includes('anger') || k.includes('anxi')) return 'stress';
+    if (k.includes('compos') || k.includes('calm') || k.includes('focus') || k.includes('resolve')) return 'composure';
+    if (k.includes('affect') || k.includes('love') || k.includes('warm') || k.includes('bond')) return 'affection';
+    return 'custom';
+}
 
-    const toolbar = el('div');
-    toolbar.className = 'ig-tracker-quick-toolbar';
-    const rerun = el('button', state.busy ? 'Running…' : 'Re-run Tracker on Last Turn');
-    rerun.type = 'button';
-    rerun.className = 'menu_button';
-    rerun.disabled = state.busy || (!state.group.enabled && !state.mental.enabled);
-    rerun.addEventListener('click', () => { void rerunLastTurn(); });
-    toolbar.append(rerun);
-    wrap.append(toolbar);
+function statIconClass(kind) {
+    return {
+        trust: 'fa-shield-halved',
+        stress: 'fa-bolt',
+        composure: 'fa-gem',
+        affection: 'fa-heart',
+        custom: 'fa-sliders',
+    }[kind] || 'fa-sliders';
+}
 
-    const statusEl = el('small', state.lastError ? `${state.status} (${state.lastError})` : state.status);
-    statusEl.setAttribute('role', 'status');
-    wrap.append(statusEl);
+function initialsFor(name) {
+    const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(name || '?').trim().slice(0, 2).toUpperCase() || '?';
+}
 
-    if (!state.members.length) {
-        wrap.append(el('small', 'Open a character or group chat to view or adjust presence and mental states.'));
-        host.append(wrap);
-        return;
+function accentIndex(avatar) {
+    let hash = 0;
+    for (const ch of String(avatar || '')) hash = (hash * 31 + ch.charCodeAt(0)) % 5;
+    return String(Math.abs(hash));
+}
+
+function pct(value, min, max) {
+    if (max <= min) return 0;
+    return Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+}
+
+function buildCharacterCard(member, state, isGroupChat, defaultExpanded, rerender) {
+    const gEntry = state.snapshot.group?.[member.avatar] || { status: 'present', location: '', reason: '' };
+    const mEntry = state.snapshot.mental?.[member.avatar] || { mood: 'Neutral', note: '', stats: {} };
+    const mCfg = characterMentalConfig(state.mental, member.avatar);
+    const isExpanded = expandedCards.has(member.avatar) ? expandedCards.get(member.avatar) : defaultExpanded;
+    const isAway = gEntry.status === 'away';
+
+    const card = el('article');
+    card.className = 'ig-tracker-quick-card';
+    card.dataset.status = gEntry.status;
+
+    const top = el('div');
+    top.className = 'ig-tracker-card-top';
+
+    const toggleExpand = () => {
+        expandedCards.set(member.avatar, !isExpanded);
+        rerender();
+    };
+
+    const avatarBtn = el('button', initialsFor(member.name));
+    avatarBtn.type = 'button';
+    avatarBtn.className = 'ig-tracker-avatar';
+    avatarBtn.dataset.accent = accentIndex(member.avatar);
+    avatarBtn.setAttribute('aria-label', `Toggle ${member.name} details`);
+    avatarBtn.addEventListener('click', toggleExpand);
+
+    const main = el('div');
+    main.className = 'ig-tracker-card-main';
+
+    const titlebar = el('div');
+    titlebar.className = 'ig-tracker-card-titlebar';
+
+    const ident = el('div');
+    ident.className = 'ig-tracker-card-ident';
+    const nameBtn = el('button', member.name);
+    nameBtn.type = 'button';
+    nameBtn.className = 'ig-tracker-name-btn';
+    nameBtn.addEventListener('click', toggleExpand);
+    ident.append(nameBtn);
+
+    if (isGroupChat) {
+        const locText = `${isAway ? 'Away' : 'Present'}${gEntry.location ? ` · ${gEntry.location}` : ''}`;
+        const locPill = el('button', locText);
+        locPill.type = 'button';
+        locPill.className = 'ig-tracker-loc-pill';
+        locPill.dataset.status = gEntry.status;
+        locPill.title = 'Click to toggle Present / Away';
+        locPill.addEventListener('click', () => {
+            setManualPresence(member.avatar, { status: isAway ? 'present' : 'away' });
+        });
+        ident.append(locPill);
     }
 
-    const isGroupChat = getContext().groupId != null;
+    const chevronBtn = el('button');
+    chevronBtn.type = 'button';
+    chevronBtn.className = 'ig-tracker-chevron-btn';
+    chevronBtn.setAttribute('aria-label', `Toggle ${member.name} details`);
+    chevronBtn.setAttribute('aria-expanded', String(isExpanded));
+    const chevIcon = el('i');
+    chevIcon.className = 'fa-solid fa-chevron-down';
+    chevIcon.setAttribute('aria-hidden', 'true');
+    chevronBtn.append(chevIcon);
+    chevronBtn.addEventListener('click', toggleExpand);
 
-    for (const member of state.members) {
-        const gEntry = state.snapshot.group?.[member.avatar] || { status: 'present', location: '', reason: '' };
-        const mEntry = state.snapshot.mental?.[member.avatar] || { mood: 'Neutral', note: '', stats: {} };
-        const mCfg = characterMentalConfig(state.mental, member.avatar);
+    titlebar.append(ident, chevronBtn);
+    main.append(titlebar);
 
-        const card = el('div');
-        card.className = 'ig-tracker-quick-card';
-        card.dataset.status = gEntry.status;
+    const moodLine = el('div');
+    moodLine.className = 'ig-tracker-mood-line';
+    if (mCfg.enabled) {
+        const moodChip = el('label');
+        moodChip.className = 'ig-tracker-mood-chip';
+        const spark = el('i');
+        spark.className = 'fa-solid fa-sparkles';
+        spark.setAttribute('aria-hidden', 'true');
+        spark.textContent = '✦';
+        spark.className = '';
+        const moodInput = el('input');
+        moodInput.type = 'text';
+        moodInput.maxLength = 60;
+        moodInput.placeholder = 'Mood';
+        moodInput.value = mEntry.mood || 'Neutral';
+        moodInput.setAttribute('aria-label', `${member.name} mood`);
+        moodInput.addEventListener('change', () => setManualMental(member.avatar, { mood: moodInput.value }));
+        moodChip.append(spark, moodInput);
+        moodLine.append(moodChip);
+    }
+    const noteText = mEntry.note || gEntry.reason;
+    if (noteText && !isExpanded) {
+        const noteSpan = el('span', noteText);
+        noteSpan.className = 'ig-tracker-note';
+        moodLine.append(noteSpan);
+    }
+    if (moodLine.childNodes.length) main.append(moodLine);
+    if (noteText && isExpanded) {
+        const noteP = el('p', noteText);
+        noteP.className = 'ig-tracker-note';
+        main.append(noteP);
+    }
 
-        const head = el('div');
-        head.className = 'ig-tracker-quick-head';
-        head.append(el('strong', member.name));
+    top.append(avatarBtn, main);
+    card.append(top);
+
+    if (isExpanded) {
+        const body = el('div');
+        body.className = 'ig-tracker-card-body';
 
         if (isGroupChat) {
-            const toggleBtn = el('button', gEntry.status === 'away' ? 'Away → Mark Present' : 'Present → Mark Away');
-            toggleBtn.type = 'button';
-            toggleBtn.className = 'menu_button ig-tracker-presence-btn';
-            toggleBtn.dataset.status = gEntry.status;
-            toggleBtn.addEventListener('click', () => {
-                setManualPresence(member.avatar, { status: gEntry.status === 'away' ? 'present' : 'away' });
-            });
-            head.append(toggleBtn);
-        }
-        card.append(head);
-
-        if (isGroupChat) {
-            const locRow = el('div');
-            locRow.className = 'ig-tracker-quick-row';
+            const locRow = el('label');
+            locRow.className = 'ig-tracker-loc-editor';
+            locRow.append(el('span', 'Location'));
             const locInput = el('input');
             locInput.type = 'text';
-            locInput.className = 'text_pole';
             locInput.maxLength = 80;
-            locInput.placeholder = 'Location (e.g. Lounge, Courtyard)';
+            locInput.placeholder = 'e.g. Guild Hall, Courtyard';
             locInput.value = gEntry.location || '';
             locInput.setAttribute('aria-label', `${member.name} location`);
             locInput.addEventListener('change', () => setManualPresence(member.avatar, { location: locInput.value }));
             locRow.append(locInput);
-            card.append(locRow);
-            if (gEntry.reason) card.append(el('small', gEntry.reason));
+            body.append(locRow);
         }
 
         if (mCfg.enabled) {
-            const moodRow = el('div');
-            moodRow.className = 'ig-tracker-quick-row';
-            const moodInput = el('input');
-            moodInput.type = 'text';
-            moodInput.className = 'text_pole';
-            moodInput.maxLength = 60;
-            moodInput.placeholder = 'Mood';
-            moodInput.value = mEntry.mood || '';
-            moodInput.setAttribute('aria-label', `${member.name} mood`);
-            moodInput.addEventListener('change', () => setManualMental(member.avatar, { mood: moodInput.value }));
-            moodRow.append(el('span', 'Mood:'), moodInput);
-            card.append(moodRow);
-
-            const nudges = el('div');
-            nudges.className = 'ig-tracker-nudge-list';
             for (const stat of mCfg.stats) {
                 const val = Number(mEntry.stats?.[stat.name] ?? stat.baseline);
+                const kind = statKind(stat.name);
                 const step = Math.max(1, Math.min(stat.maxIncreasePerTurn || 1, stat.maxDecreasePerTurn || 1, 5));
+                const fillPct = pct(val, stat.min, stat.max);
+                const basePct = pct(stat.baseline, stat.min, stat.max);
+
                 const row = el('div');
-                row.className = 'ig-tracker-nudge-row';
-                const labelWrap = el('span');
-                labelWrap.append(document.createTextNode(`${stat.name} `));
+                row.className = 'ig-tracker-stat-row';
+
+                const statTop = el('div');
+                statTop.className = 'ig-tracker-stat-top';
+
+                const lbl = el('div');
+                lbl.className = 'ig-tracker-stat-label';
+                const icon = el('i');
+                icon.className = `fa-solid ${statIconClass(kind)} ig-tracker-stat-icon`;
+                icon.dataset.kind = kind;
+                icon.setAttribute('aria-hidden', 'true');
                 const badge = el('span', statThresholdLabel(stat, val));
                 badge.className = 'ig-tracker-badge';
-                labelWrap.append(badge);
+                badge.dataset.kind = kind;
+                lbl.append(icon, el('span', stat.name), badge);
 
+                const stepper = el('div');
+                stepper.className = 'ig-tracker-stepper';
                 const dec = el('button', '−');
                 dec.type = 'button';
-                dec.className = 'menu_button';
+                dec.className = 'ig-tracker-nudge-btn';
                 dec.setAttribute('aria-label', `Decrease ${member.name} ${stat.name}`);
                 dec.addEventListener('click', () => nudgeManualStat(member.avatar, stat.name, -step));
 
@@ -282,20 +372,192 @@ function renderQuickPanel(host) {
 
                 const inc = el('button', '+');
                 inc.type = 'button';
-                inc.className = 'menu_button';
+                inc.className = 'ig-tracker-nudge-btn';
                 inc.setAttribute('aria-label', `Increase ${member.name} ${stat.name}`);
                 inc.addEventListener('click', () => nudgeManualStat(member.avatar, stat.name, step));
 
-                row.append(labelWrap, dec, valEl, inc);
-                nudges.append(row);
-            }
-            card.append(nudges);
-            if (mEntry.note) card.append(el('small', mEntry.note));
-        }
+                stepper.append(dec, valEl, inc);
+                statTop.append(lbl, stepper);
 
-        wrap.append(card);
+                const track = el('div');
+                track.className = 'ig-stat-track';
+                track.setAttribute('role', 'slider');
+                track.setAttribute('aria-label', `${member.name} ${stat.name}`);
+                track.setAttribute('aria-valuemin', String(stat.min));
+                track.setAttribute('aria-valuemax', String(stat.max));
+                track.setAttribute('aria-valuenow', String(Math.round(val)));
+
+                const fill = el('div');
+                fill.className = `ig-stat-fill${kind === 'stress' && fillPct > 70 ? ' is-danger' : ''}`;
+                fill.dataset.kind = kind;
+                fill.style.width = `${fillPct}%`;
+                const tex = el('div');
+                tex.className = 'ig-stat-texture';
+                fill.append(tex);
+                track.append(fill);
+
+                for (const mark of [25, 50, 75]) {
+                    const tick = el('div');
+                    tick.className = 'ig-track-tick';
+                    tick.style.left = `${mark}%`;
+                    track.append(tick);
+                }
+                const baseTick = el('div');
+                baseTick.className = 'ig-baseline-tick';
+                baseTick.style.left = `${basePct}%`;
+                baseTick.title = `Baseline: ${stat.baseline}`;
+                track.append(baseTick);
+
+                // Smooth click/drag scrubbing on the stat bar
+                const valueFromPointer = clientX => {
+                    const rect = track.getBoundingClientRect();
+                    const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
+                    return Math.round(stat.min + ratio * (stat.max - stat.min));
+                };
+                track.addEventListener('pointerdown', event => {
+                    event.preventDefault();
+                    track.setPointerCapture?.(event.pointerId);
+                    let latest = valueFromPointer(event.clientX);
+                    const preview = v => {
+                        valEl.textContent = String(v);
+                        fill.style.width = `${pct(v, stat.min, stat.max)}%`;
+                        badge.textContent = statThresholdLabel(stat, v);
+                    };
+                    preview(latest);
+                    const onMove = moveEvent => { latest = valueFromPointer(moveEvent.clientX); preview(latest); };
+                    const onUp = () => {
+                        track.removeEventListener('pointermove', onMove);
+                        track.removeEventListener('pointerup', onUp);
+                        track.removeEventListener('pointercancel', onUp);
+                        setManualMental(member.avatar, { statName: stat.name, statValue: latest });
+                    };
+                    track.addEventListener('pointermove', onMove);
+                    track.addEventListener('pointerup', onUp);
+                    track.addEventListener('pointercancel', onUp);
+                });
+
+                row.append(statTop, track);
+                body.append(row);
+            }
+        }
+        card.append(body);
     }
 
+    return card;
+}
+
+function renderQuickPanel(host, { showDrawerToolbar = true } = {}) {
+    if (!host) return;
+    const state = getTrackerState();
+    const rerender = () => renderQuickPanel(host, { showDrawerToolbar });
+    host.replaceChildren();
+
+    const wrap = el('div');
+    wrap.className = 'ig-tracker-quick-panel';
+
+    const anyEnabled = state.group.enabled || state.mental.enabled;
+    if (showDrawerToolbar) {
+        const bar = el('div');
+        bar.className = 'ig-tracker-drawer-bar';
+        const rerun = el('button');
+        rerun.type = 'button';
+        rerun.className = `ig-tracker-rerun-btn${state.busy ? ' is-spinning' : ''}`;
+        rerun.disabled = state.busy || !anyEnabled;
+        const icon = el('i'); icon.className = 'fa-solid fa-rotate-right'; icon.setAttribute('aria-hidden', 'true');
+        rerun.append(icon, el('span', state.busy ? 'Running…' : 'Re-run Last Turn'));
+        rerun.addEventListener('click', () => { void rerunLastTurn(); });
+        const statusEl = el('small', state.lastError ? `${state.status} (${state.lastError})` : state.status);
+        statusEl.setAttribute('role', 'status');
+        bar.append(rerun, statusEl);
+        wrap.append(bar);
+    }
+
+    if (!state.members.length) {
+        const empty = el('div', 'Open a character or group chat to view or adjust presence and mental states.');
+        empty.className = 'ig-tracker-empty';
+        wrap.append(empty);
+        host.append(wrap);
+        return;
+    }
+
+    const isGroupChat = getContext().groupId != null;
+
+    if (isGroupChat) {
+        const strip = el('section');
+        strip.className = 'ig-tracker-presence-strip';
+        const head = el('div');
+        head.className = 'ig-tracker-presence-head';
+        const title = el('span');
+        title.className = 'ig-tracker-presence-title';
+        const pin = el('i'); pin.className = 'fa-solid fa-location-dot'; pin.setAttribute('aria-hidden', 'true');
+        title.append(pin, document.createTextNode('Scene Presence'));
+        head.append(title, el('span', 'Tap pill to toggle Present / Away'));
+
+        const pills = el('div');
+        pills.className = 'ig-tracker-presence-pills';
+        for (const member of state.members) {
+            const gEntry = state.snapshot.group?.[member.avatar] || { status: 'present', location: '' };
+            const btn = el('button');
+            btn.type = 'button';
+            btn.className = 'ig-tracker-presence-pill';
+            btn.dataset.status = gEntry.status;
+            const dot = el('span'); dot.className = 'ig-pill-dot';
+            btn.append(dot, el('span', member.name));
+            if (gEntry.location) {
+                const loc = el('span', `· ${gEntry.location}`);
+                loc.className = 'ig-pill-loc';
+                btn.append(loc);
+            }
+            btn.addEventListener('click', () => {
+                const nextStatus = gEntry.status === 'away' ? 'present' : 'away';
+                if (nextStatus === 'present') expandedCards.set(member.avatar, true);
+                setManualPresence(member.avatar, { status: nextStatus });
+            });
+            pills.append(btn);
+        }
+        strip.append(head, pills);
+        wrap.append(strip);
+    }
+
+    const scroll = el('div');
+    scroll.className = 'ig-tracker-cards-scroll';
+
+    const presentMembers = isGroupChat
+        ? state.members.filter(m => (state.snapshot.group?.[m.avatar]?.status || 'present') !== 'away')
+        : state.members;
+    const awayMembers = isGroupChat
+        ? state.members.filter(m => state.snapshot.group?.[m.avatar]?.status === 'away')
+        : [];
+
+    if (!presentMembers.length) {
+        const empty = el('div', 'No characters currently marked Present in this scene.');
+        empty.className = 'ig-tracker-empty';
+        scroll.append(empty);
+    } else {
+        presentMembers.forEach((member, idx) => {
+            scroll.append(buildCharacterCard(member, state, isGroupChat, idx === 0, rerender));
+        });
+    }
+
+    if (awayMembers.length) {
+        const awayGroup = el('details');
+        awayGroup.className = 'ig-tracker-away-group';
+        awayGroup.open = awayGroupOpen;
+        awayGroup.addEventListener('toggle', () => { awayGroupOpen = awayGroup.open; });
+        const summary = el('summary');
+        const left = el('span', `• Away (${awayMembers.length})`);
+        const chev = el('i'); chev.className = 'fa-solid fa-chevron-down'; chev.setAttribute('aria-hidden', 'true');
+        summary.append(left, chev);
+        const awayBody = el('div');
+        awayBody.className = 'ig-tracker-away-body';
+        awayMembers.forEach(member => {
+            awayBody.append(buildCharacterCard(member, state, isGroupChat, false, rerender));
+        });
+        awayGroup.append(summary, awayBody);
+        scroll.append(awayGroup);
+    }
+
+    wrap.append(scroll);
     host.append(wrap);
 }
 
@@ -402,8 +664,9 @@ export function setupTrackerControls() {
     previewDetails.append(previewPre);
     injectionHost.append(iGroup.label, iMental.label, iGrid, previewDetails);
 
-    // 4. Compact stage toolbar Quick Override floating panel
+    // 4. Compact stage toolbar Quick Override floating panel (glassmorphic header + prototype layout)
     let stageToggle = null, stagePopoverBody = null, stagePopup = null;
+    let stageStatusPill = null, stageStatusText = null, stageSubtext = null, stageRerunBtn = null;
     const toolsHost = document.getElementById('ig-stage-tools');
     if (toolsHost && !document.getElementById('ig-tracker-quick-toggle')) {
         stageToggle = el('button');
@@ -412,27 +675,66 @@ export function setupTrackerControls() {
         stageToggle.className = 'prome-stage-button';
         stageToggle.title = 'Presence & Mental State overrides';
         stageToggle.setAttribute('aria-label', 'Presence and Mental State overrides');
-        stageToggle.innerHTML = '<i class="fa-solid fa-brain" aria-hidden="true"></i>';
+        stageToggle.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i>';
         stageToggle.hidden = true;
         toolsHost.append(stageToggle);
 
         const pop = el('section');
         pop.className = 'ig-tracker-popover';
         pop.setAttribute('aria-label', 'Presence and Mental State overrides');
+
         const popHeader = el('header');
-        popHeader.append(el('strong', 'Presence & Mental State'));
+        popHeader.className = 'ig-tracker-modal-header';
+
+        const headerLeft = el('div');
+        headerLeft.className = 'ig-tracker-header-left';
+        const eyeBadge = el('div');
+        eyeBadge.className = 'ig-tracker-eye-badge';
+        eyeBadge.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i>';
+
+        const headerMeta = el('div');
+        headerMeta.className = 'ig-tracker-header-meta';
+        headerMeta.append(el('h4', 'Presence & Mental State'));
+        const subRow = el('div');
+        subRow.className = 'ig-tracker-header-sub';
+        stageStatusPill = el('span');
+        stageStatusPill.className = 'ig-tracker-active-pill';
+        stageStatusPill.dataset.state = 'off';
+        const dot = el('span'); dot.className = 'ig-tracker-dot';
+        stageStatusText = el('span', 'Off');
+        stageStatusPill.append(dot, stageStatusText);
+        stageSubtext = el('span', '');
+        stageSubtext.className = 'ig-tracker-subtext';
+        subRow.append(stageStatusPill, stageSubtext);
+        headerMeta.append(subRow);
+        headerLeft.append(eyeBadge, headerMeta);
+
+        const headerActions = el('div');
+        headerActions.className = 'ig-tracker-header-actions';
+        stageRerunBtn = el('button');
+        stageRerunBtn.type = 'button';
+        stageRerunBtn.className = 'ig-tracker-rerun-btn';
+        stageRerunBtn.title = 'Re-run Tracker on Last Turn';
+        const rerunIcon = el('i'); rerunIcon.className = 'fa-solid fa-rotate-right'; rerunIcon.setAttribute('aria-hidden', 'true');
+        stageRerunBtn.append(rerunIcon, el('span', 'Re-run'));
+        stageRerunBtn.addEventListener('click', () => { void rerunLastTurn(); });
+
         const closeBtn = el('button', '×');
         closeBtn.type = 'button';
+        closeBtn.className = 'ig-tracker-close-btn';
         closeBtn.setAttribute('aria-label', 'Close tracker panel');
-        popHeader.append(closeBtn);
+        headerActions.append(stageRerunBtn, closeBtn);
+
+        popHeader.append(headerLeft, headerActions);
         stagePopoverBody = el('div');
+        stagePopoverBody.className = 'ig-tracker-quick-panel';
         pop.append(popHeader, stagePopoverBody);
 
         stagePopup = floatingPanel(stageToggle, pop, { allowOverlap: true });
         closeBtn.addEventListener('click', () => stagePopup.close(true));
         stageToggle.addEventListener('click', () => {
             if (stagePopup.isOpen) { stagePopup.close(); return; }
-            renderQuickPanel(stagePopoverBody);
+            renderQuickPanel(stagePopoverBody, { showDrawerToolbar: false });
             stagePopup.open();
         });
     }
@@ -518,8 +820,17 @@ export function setupTrackerControls() {
             stageToggle.hidden = !rootSettings.enableVN_UI || rootSettings.sheldCharacterControls === false || !anyTracking;
             if (stageToggle.hidden) stagePopup?.close();
         }
-        if (drawerQuickHost) renderQuickPanel(drawerQuickHost);
-        if (stagePopup?.isOpen && stagePopoverBody) renderQuickPanel(stagePopoverBody);
+        if (stageStatusPill && stageStatusText && stageSubtext && stageRerunBtn) {
+            stageStatusPill.dataset.state = state.busy ? 'busy' : anyTracking ? 'on' : 'off';
+            stageStatusText.textContent = state.busy ? 'Running…' : anyTracking ? 'Active' : 'Off';
+            const turns = (getContext().chat || []).filter(m => m && !m.is_system).length;
+            const firstLoc = state.members.map(m => state.snapshot.group?.[m.avatar]?.location).find(Boolean) || '';
+            stageSubtext.textContent = [firstLoc, turns ? `Turn ${turns}` : ''].filter(Boolean).join(' · ') || state.status;
+            stageRerunBtn.disabled = state.busy || !anyTracking;
+            stageRerunBtn.classList.toggle('is-spinning', state.busy);
+        }
+        if (drawerQuickHost) renderQuickPanel(drawerQuickHost, { showDrawerToolbar: true });
+        if (stagePopup?.isOpen && stagePopoverBody) renderQuickPanel(stagePopoverBody, { showDrawerToolbar: false });
     }
 
     window.addEventListener('ig-tracker-state-change', sync);
