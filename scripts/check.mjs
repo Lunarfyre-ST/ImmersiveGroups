@@ -23,7 +23,9 @@ for(const file of all.filter(f=>/\.(?:js|mjs|cjs)$/.test(f))){
 await build({entryPoints:[path.join(root,'index.js')],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022',logLevel:'silent',plugins:[{name:'native-sillytavern',setup(b){b.onResolve({filter:/^\.\./},args=>{const target=path.resolve(args.resolveDir,args.path);if(!target.startsWith(root+path.sep))return {path:args.path,external:true};});}}]});
 const manifest=JSON.parse(await fs.readFile(path.join(root,'manifest.json'),'utf8'));
 for(const file of [manifest.js,manifest.css])await fs.access(path.join(root,file));
-const html=await fs.readFile(path.join(root,'html/settings.html'),'utf8'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+const html=await fs.readFile(path.join(root,'html/settings.html'),'utf8');
+const autoHtml=await fs.readFile(path.join(root,'html/automation-drawer.html'),'utf8');
+const ids=[...(html+'\n'+autoHtml).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 for(const filename of ['manifest.json','package.json','package-lock.json']){const data=JSON.parse(await fs.readFile(path.join(root,filename),'utf8'));if(data.version!==EXTENSION_VERSION||data.packages?.['']&&data.packages[''].version!==EXTENSION_VERSION)throw Error(`Release version mismatch in ${filename}. Run scripts/set-version.mjs.`);}
 const versionLabels=[...html.matchAll(/<span data-ig-version>([^<]+)<\/span>/g)];if(versionLabels.length<2||versionLabels.some(m=>m[1]!==EXTENSION_VERSION))throw Error('About/footer version mismatch. Run scripts/set-version.mjs.');
 if(new Set(ids).size!==ids.length)throw new Error('Duplicate settings element IDs');

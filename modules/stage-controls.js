@@ -22,6 +22,7 @@ import { applyScale } from './scale.js';
 import { visibleCharacters } from './scene-visibility.js';
 import { bounded, packFromSource } from './height-profiles.js';
 import { outfitAutomationStatus } from './scene-automation-model.js';
+import { isCharacterTrackedAway } from './tracker-service.js';
 
 const config = () => extension_settings[extensionName];
 const owns = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
@@ -32,7 +33,7 @@ const currentScope = () => String(getContext().groupId ?? '') + ':' + String(get
 export function stageCharacters() {
     const ctx = getContext();
     const group = ctx.groups?.find(g => String(g.id) === String(ctx.groupId));
-    if (group) return (group.members || []).filter(a => a !== 'prome-user' && !(group.disabled_members || []).includes(a))
+    if (group) return (group.members || []).filter(a => a !== 'prome-user' && !(group.disabled_members || []).includes(a) && !isCharacterTrackedAway(a))
         .map(a => ctx.characters?.find(c => c.avatar === a)).filter(Boolean);
     const character = ctx.characters?.[ctx.characterId];
     return character ? [character] : [];
@@ -459,6 +460,7 @@ export function setupStageControls() {
     },true);
     window.addEventListener('resize',schedule);
     window.addEventListener('ig-automation-state-change',schedule);
+    window.addEventListener('ig-group-tracking-change',schedule);
     window.visualViewport?.addEventListener('resize',schedule);
     refreshStageControls();autoDiscover().catch(error=>console.warn('[Prome] Outfit discovery',error));
 }

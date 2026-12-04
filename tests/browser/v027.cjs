@@ -11,7 +11,7 @@ module.exports=async function verifyScenePreferences(context,url){
  assert.equal(await page.locator('#ig-tab-system').textContent(),'System');assert.equal(await page.locator('#ig-pane-original > summary').textContent(),'Legacy / Prome');
  const summary=key=>page.locator(`[data-ig-summary="${key}"]`),scene=key=>page.locator(`[data-scene-setting="${key}"]`);
  assert.equal(await summary('automation').textContent(),'Automation: Off');assert.match(await summary('gallery').textContent(),/^Gallery: On/);
- await page.locator('#ig-tab-context').click();await scene('enabled').check();await scene('scope').selectOption('speaker');
+ await scene('enabled').check();await scene('scope').selectOption('speaker');
  assert.equal(await summary('outfits').textContent(),'Outfits: Speaker');await scene('scope').selectOption('all');assert.equal(await summary('outfits').textContent(),'Outfits: All');
  await scene('backgrounds').check();assert.equal(await summary('background').textContent(),'Background: On');await scene('mode').selectOption('api');assert.equal(await summary('mode').textContent(),'Mode: API');
  await page.locator('#ig-gallery-model-prompt input[data-gallery-setting="enabled"]').uncheck();assert.match(await summary('gallery').textContent(),/^Gallery: Off/);

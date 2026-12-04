@@ -4,7 +4,7 @@ import * as extensions from '../../../extensions.js';
 import { migrateSettings, findLegacyConflicts } from './modules/migration.js';
 import { EXTENSION_VERSION } from './version.js';
 
-let sceneAutomation=null;
+let sceneAutomation=null,sceneTracker=null;
 const runtimeKey=Symbol.for('ImmersiveGroups.runtime');
 const rootUrl=new URL('.',import.meta.url);
 const current='third-party/'+decodeURIComponent(rootUrl.pathname.split('/').filter(Boolean).pop());
@@ -35,7 +35,7 @@ async function start() {
     runtime.status='starting';
     const results=await Promise.allSettled([
         import('./gallery/dist/gallery.js').then(module=>module.initGallery()).then(()=>{runtime.components.gallery=true;}),
-        import('./prome.js').then(module=>module.initScene()).then(async()=>{runtime.components.scene=true;sceneAutomation=(await import('./modules/scene-automation.js')).setupSceneAutomation();runtime.components.automation=true;}),
+        import('./prome.js').then(module=>module.initScene()).then(async()=>{runtime.components.scene=true;sceneAutomation=(await import('./modules/scene-automation.js')).setupSceneAutomation();runtime.components.automation=true;sceneTracker=(await import('./modules/tracker-service.js')).setupTrackerService();(await import('./modules/tracker-controls.js')).setupTrackerControls();runtime.components.tracking=true;}),
     ]);
     for(const [index,result] of results.entries())if(result.status==='rejected'){
         runtime.errors.push(String(result.reason?.message||result.reason));showProblem(`${index===0?'Gallery':'Scene controls'} could not start: ${result.reason?.message||result.reason}`);
@@ -45,7 +45,7 @@ async function start() {
     try{transfers=(await import('./modules/character-transfer-controls.js')).setupCharacterTransfers();runtime.components.transfers=true;}
     catch(error){runtime.errors.push(String(error?.message||error));showProblem(`Transfers could not start: ${error?.message||error}`);}
     runtime.status=runtime.errors.length?'partial':'ready';
-    globalThis.ImmersiveGroups=Object.freeze({version:runtime.version,diagnosticsProtocol:1,motionDiagnosticsProtocol:runtime.components.scene?1:0,automation:sceneAutomation,transfers,getStatus:()=>JSON.parse(JSON.stringify(runtime)),getSceneContext:async()=>{
+    globalThis.ImmersiveGroups=Object.freeze({version:runtime.version,diagnosticsProtocol:1,motionDiagnosticsProtocol:runtime.components.scene?1:0,automation:sceneAutomation,tracker:sceneTracker,transfers,getStatus:()=>JSON.parse(JSON.stringify(runtime)),getSceneContext:async()=>{
         const stage=runtime.components.scene?await import('./modules/stage-controls.js'):null;
         return {version:1,scene:stage?.getSceneContext(),gallery:globalThis.ImmersiveGroupsGallery?.getSceneContext()};
     }});

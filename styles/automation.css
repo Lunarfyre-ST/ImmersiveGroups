@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Dedicated Automation & Tracking drawer, routing overview, tracker configurators, and quick manual overrides. */
+
+.ig-automation-drawer-body { display:flex; flex-direction:column; gap:12px; padding:6px 2px; min-width:0; }
+.ig-automation-drawer-body [hidden] { display:none !important; }
+.ig-automation-drawer[data-ui-mode="simple"] .ig-adv { display:none !important; }
+
+.ig-routing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:8px 12px; margin:8px 0; }
+.ig-routing-grid > label { display:flex; flex-direction:column; gap:4px; font-size:12px; min-width:0; }
+.ig-routing-grid select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+
+.ig-tracker-section { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.ig-tracker-section label { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+.ig-tracker-section label:has(> :is(select,textarea,input[type=number],input[type=text])) { flex-direction:column; align-items:stretch; }
+.ig-tracker-section :is(select,textarea,input[type=number],input[type=text]) { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+.ig-tracker-section textarea { font-family:monospace; font-size:12px; line-height:1.4; resize:vertical; }
+
+.ig-tracker-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:8px 12px; }
+.ig-tracker-stat-list { display:flex; flex-direction:column; gap:8px; }
+.ig-tracker-stat-card { display:flex; flex-direction:column; gap:6px; padding:8px 10px; border:1px solid var(--SmartThemeBorderColor,#555); border-radius:7px; background:rgba(128,128,128,.06); min-width:0; }
+.ig-tracker-stat-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.ig-tracker-stat-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:6px; }
+.ig-tracker-stat-fields label { font-size:11px; gap:3px; }
+.ig-tracker-thresholds { display:flex; flex-direction:column; gap:4px; }
+.ig-tracker-threshold-row { display:grid; grid-template-columns:64px 64px minmax(0,1fr) auto; gap:6px; align-items:center; }
+
+.ig-tracker-char-config { display:flex; flex-direction:column; gap:8px; padding:8px; border:1px solid var(--SmartThemeBorderColor,#555); border-radius:7px; }
+.ig-tracker-prompt-details { border:1px solid var(--SmartThemeBorderColor,#555); border-radius:6px; padding:6px 10px; }
+.ig-tracker-prompt-details > summary { cursor:pointer; font-weight:600; font-size:12px; padding:4px 0; }
+.ig-tracker-prompt-details > div { display:flex; flex-direction:column; gap:8px; padding-top:8px; }
+
+.ig-tracker-quick-drawer { border:1px solid var(--SmartThemeBorderColor,#555); border-radius:7px; padding:6px 10px; }
+.ig-tracker-quick-drawer > summary { cursor:pointer; font-weight:600; padding:6px 0; }
+
+/* Floating Quick Manual Override panel on the stage */
+.ig-tracker-popover { width:min(360px,calc(100vw - 16px)); max-height:min(640px,calc(100dvh - 40px)); display:flex; flex-direction:column; gap:8px; overflow-y:auto; padding:10px; }
+.ig-tracker-popover > header { display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid var(--SmartThemeBorderColor,#555); padding-bottom:6px; }
+.ig-tracker-quick-panel { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.ig-tracker-quick-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ig-tracker-quick-card { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--SmartThemeBorderColor,#555); border-radius:7px; background:rgba(128,128,128,.06); min-width:0; }
+.ig-tracker-quick-card[data-status="away"] { opacity:.78; border-style:dashed; }
+.ig-tracker-quick-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.ig-tracker-quick-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.ig-tracker-quick-row input[type=text] { flex:1 1 120px; min-width:0; }
+.ig-tracker-presence-btn[data-status="present"] { border-color:rgba(110,195,140,.65); }
+.ig-tracker-presence-btn[data-status="away"] { border-color:rgba(215,155,95,.7); opacity:.9; }
+
+.ig-tracker-nudge-list { display:flex; flex-direction:column; gap:5px; }
+.ig-tracker-nudge-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; gap:6px; align-items:center; font-size:12px; }
+.ig-tracker-nudge-row .ig-tracker-stat-val { min-width:54px; text-align:center; font-variant-numeric:tabular-nums; }
+.ig-tracker-nudge-row button { min-width:28px; padding:2px 8px; }
+.ig-tracker-badge { font-size:11px; opacity:.8; padding:1px 6px; border-radius:4px; border:1px solid var(--SmartThemeBorderColor,#555); }
+
+@media (hover:none) and (pointer:coarse) {
+    .ig-automation-drawer .menu_button,
+    .ig-tracker-quick-panel .menu_button,
+    .ig-tracker-nudge-row button,
+    .ig-tracker-prompt-details > summary,
+    .ig-tracker-quick-drawer > summary { min-height:44px; min-width:44px; }
+}
+@media (max-width:600px) {
+    .ig-tracker-threshold-row { grid-template-columns:52px 52px minmax(0,1fr) auto; }
+}

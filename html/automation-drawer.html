@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Dedicated Automation & Tracking drawer for ImmersiveGroups (same extension). -->
+<div class="ig-automation-drawer" id="ig-automation-drawer">
+<div class="inline-drawer">
+<div class="inline-drawer-toggle inline-drawer-header">
+<b><i class="fa-solid fa-robot ig-settings-brand-icon" aria-hidden="true"></i> ImmersiveGroups — Automation &amp; Tracking</b>
+<div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+</div>
+<div class="inline-drawer-content">
+<div class="ig-automation-drawer-body">
+<div class="ig-automation-summary" data-ig-auto-drawer-summary role="status" aria-live="polite" aria-label="Automation and tracking status"></div>
+
+<section class="ig-gallery-section ig-routing-section" id="ig-llm-routing">
+<h4>LLM Routing Overview</h4>
+<small>Assign a default Connection Profile for background sidecar tasks, or override any task with its own dedicated model. Sidecar calls use SillyTavern’s Connection Manager and never switch your active main chat model.</small>
+<div class="ig-routing-grid">
+<label>Default Automation Connection Profile
+<select class="text_pole" data-ig-routing="defaultProfile" aria-label="Default Automation Connection Profile"></select>
+</label>
+<label>Scene Analysis (Outfits &amp; Backgrounds API)
+<select class="text_pole" data-ig-routing="sceneProfile" aria-label="Scene Analysis Connection Profile"></select>
+</label>
+<label>Group Tracking (Presence &amp; Away)
+<select class="text_pole" data-ig-routing="groupTrackingProfile" aria-label="Group Tracking Connection Profile"></select>
+</label>
+<label>Mental State Tracking (Mood &amp; Stats)
+<select class="text_pole" data-ig-routing="mentalTrackingProfile" aria-label="Mental State Tracking Connection Profile"></select>
+</label>
+</div>
+<label class="checkbox_label"><input type="checkbox" data-ig-routing="combineTrackersWhenSameProfile"> <span>Combine Group Tracking &amp; Mental State into one request when using the same Connection Profile</span></label>
+<small data-ig-routing-status role="status"></small>
+</section>
+
+<section id="ig-pane-context" class="ig-automation-section">
+<div id="ig-automation-gallery"></div>
+</section>
+
+<section id="ig-group-tracking-host" class="ig-gallery-section ig-tracker-section"></section>
+<section id="ig-mental-tracking-host" class="ig-gallery-section ig-tracker-section"></section>
+<section id="ig-tracker-injection-host" class="ig-gallery-section ig-tracker-section"></section>
+<details id="ig-tracker-quick-drawer-host" class="ig-tracker-quick-drawer"><summary>Quick Manual Override (Presence &amp; Mental State)</summary><div data-ig-tracker-quick-body></div></details>
+</div>
+</div>
+</div>
+</div>

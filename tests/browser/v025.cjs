@@ -20,7 +20,7 @@ module.exports=async function verifyDefaults(context,url){
  assert.equal(await showLocks.isChecked(),false);assert.equal(await page.locator('.prome-stage-lock:visible').count(),0);assert.match(await note.textContent(),/automation is off/);
  await showLocks.check();await page.waitForSelector('.prome-stage-lock:visible');assert.match(await page.locator('.prome-stage-lock').first().getAttribute('title'),/API mode is off/);
  // Status must react to each mode without changing any character's saved lock.
- await page.locator('#ig-tab-context').click();const scene=page.locator('#ig-scene-automation');
+ const scene=page.locator('#ig-scene-automation');
  await scene.locator('[data-scene-setting=enabled]').check();await page.waitForFunction(()=>document.querySelector('[data-ig-lock-status]').dataset.state==='prompt');
  assert.match(await note.textContent(),/API mode is off\. Prompt mode is on/);
  await scene.locator('[data-scene-setting=mode]').selectOption('api');await page.waitForFunction(()=>document.querySelector('[data-ig-lock-status]').dataset.state==='api-manual');

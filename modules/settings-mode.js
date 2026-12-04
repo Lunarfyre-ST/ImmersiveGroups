@@ -53,7 +53,8 @@ export function setupSettingsMode(shell, host, toolbar) {
     const mode = () => settings().uiMode === 'simple' ? 'simple' : 'advanced';
     function refresh() {
         const simple = mode() === 'simple';
-        for (const target of [shell, host]) target.dataset.uiMode = mode();
+        const autoDrawer = document.getElementById('ig-automation-drawer');
+        for (const target of [shell, host, autoDrawer].filter(Boolean)) target.dataset.uiMode = mode();
         for (const button of switches) button.setAttribute('aria-pressed', String(button.dataset.igMode === mode()));
         // Idle effect checkboxes live inside collapsed disclosures, so open them while detail is hidden.
         if (simple) for (const box of shell.querySelectorAll('.ig-motion-controls')) box.open = true;

@@ -9,6 +9,7 @@ import { ensureBackgrounds, requestAutomaticBackground } from './scene-backgroun
 import { automationSettings, isCommandless, SCENE_PROMPT_KEY, buildSceneInventory, buildScenePrompt, messageSpeaker, parseSceneCommands, allowedSceneCommand, sceneCommandRejection, stripSceneCommands, stripSceneHistoryPrompt, plannerMessages, recentPlannerMessages, DEFAULT_ALL_INSTRUCTIONS, DEFAULT_SPEAKER_INSTRUCTIONS } from './scene-automation-model.js';
 import { renderSceneCommandText } from './scene-command-view.js';
 import { callScenePlanner } from './scene-api.js';
+import { routingSettings, availableProfiles, resolveTaskProfile, shouldCombineTrackers } from './llm-routing.js';
 
 const root=()=>extension_settings[extensionName],settings=()=>automationSettings(root().sceneAutomation);
 let epoch=0,ticket=null,drafted='',previewSpeaker='',apiBusy=false,apiAbort=null,previewTimer,domFrame=null,panel,statusText='Scene automation is off.',apiKey='',tokenSerial=0;
@@ -190,7 +191,9 @@ async function analyzeLastReply(automatic=null){
         const snap=snapshot(last.message,last.index,offered,Boolean(automatic));
         const recent=recentPlannerMessages(getContext().chat||[],last.index,s.apiRecentMessages);
         snap.recent=recent.map(message=>({message,text:message.mes,swipe:message.swipe_id}));
-        const request=callScenePlanner(getContext(),s,plannerMessages(prompt,last.message,recent),{signal:controller.signal,apiKey});
+        const effectiveSettings=s.apiTransport==='profile'?{...s,apiProfile:resolveTaskProfile(root().automationRouting,'scene')||s.apiProfile}:s;
+        const request=callScenePlanner(getContext(),effectiveSettings,plannerMessages(prompt,last.message,recent),{signal:controller.signal,apiKey});
+        request.catch(()=>{});
         // Main-API requests have no extension-owned abort signal; late results
         // are discarded. Profile/custom transports also receive our signal.
         const response=await Promise.race([request,aborted]);
@@ -223,11 +226,48 @@ function syncUi(){
     for(const button of panel.querySelectorAll('[data-scene-run],[data-scene-apply]'))button.disabled=!s.enabled||isCommandless(s)||apiBusy;
     panel.querySelector('[data-scene-cancel]').disabled=!apiBusy&&!pendingApi;
     panel.querySelector('[data-scene-api-state]').textContent=s.apiAutoAfterReply?`Automatic analysis is on: one call after each solo reply or completed group round, using up to ${s.apiRecentMessages} recent message${s.apiRecentMessages===1?'':'s'}.`:'Automatic analysis is off. Use Analyze & apply last reply to test manually.';
-    const select=panel.querySelector('[data-scene-profile]'),profiles=extension_settings.connectionManager?.profiles||[],signature=JSON.stringify(profiles.map(p=>[p.id,p.name]));
-    if(select.dataset.signature!==signature&&document.activeElement!==select){select.replaceChildren(new Option('Choose a profile',''),...profiles.map(p=>new Option(p.name||p.id,p.id)));select.dataset.signature=signature;select.value=s.apiProfile;}
+    const select=panel.querySelector('[data-scene-profile]'),profiles=availableProfiles(extension_settings),signature=JSON.stringify(profiles.map(p=>[p.id,p.name]));
+    if(select.dataset.signature!==signature&&document.activeElement!==select){select.replaceChildren(new Option('Use Default Automation Profile',''),...profiles.map(p=>new Option(p.name,p.id)));select.dataset.signature=signature;select.value=s.apiProfile;}
+    syncRoutingUi(profiles,signature);
     const preview=panel.querySelector('[data-scene-speaker]'),characters=stageCharacters(),members=JSON.stringify(characters.map(c=>[c.avatar,c.name]));
     if(preview.dataset.signature!==members){preview.replaceChildren(new Option('Automatic (current / last speaker)',''),...characters.map(c=>new Option(c.name,c.avatar)));preview.value=characters.some(c=>c.avatar===previewSpeaker)?previewSpeaker:'';previewSpeaker=preview.value;preview.dataset.signature=members;}
     panel.querySelector('[data-scene-status]').textContent=shownStatus();
+}
+function syncRoutingUi(profiles=availableProfiles(extension_settings),signature=JSON.stringify(profiles.map(p=>[p.id,p.name]))){
+    const host=document.getElementById('ig-llm-routing');if(!host)return;
+    const r=routingSettings(root().automationRouting,settings().apiProfile);
+    root().automationRouting=r;
+    for(const control of host.querySelectorAll('[data-ig-routing]')){
+        const key=control.dataset.igRouting;
+        if(control.type==='checkbox'){control.checked=Boolean(r[key]);continue;}
+        if(control.dataset.signature!==signature&&document.activeElement!==control){
+            const emptyLabel=key==='defaultProfile'?'None (must pick per task)':'Use Default Profile';
+            control.replaceChildren(new Option(emptyLabel,''),...profiles.map(p=>new Option(p.name,p.id)));
+            control.dataset.signature=signature;
+        }
+        if(document.activeElement!==control)control.value=r[key]||'';
+    }
+    const note=host.querySelector('[data-ig-routing-status]');
+    if(note){
+        const groupOn=Boolean(root().groupTracking?.enabled),mentalOn=Boolean(root().mentalTracking?.enabled);
+        const combined=shouldCombineTrackers(r,groupOn,mentalOn);
+        note.textContent=!profiles.length?'No Connection Manager profiles found yet. Create one in SillyTavern’s Connection Profile manager to route sidecar calls.':combined?'Group Tracking and Mental State share a profile and will run in a single combined post-turn request.':'Each enabled task uses its assigned profile (or the Default Automation Profile).';
+    }
+}
+function setupRoutingUi(){
+    const host=document.getElementById('ig-llm-routing');if(!host)return;
+    for(const control of host.querySelectorAll('[data-ig-routing]')){
+        control.addEventListener('change',()=>{
+            const key=control.dataset.igRouting,value=control.type==='checkbox'?control.checked:control.value;
+            const next=routingSettings({...root().automationRouting,[key]:value});
+            root().automationRouting=next;
+            if(key==='sceneProfile'){
+                root().sceneAutomation=automationSettings({...settings(),apiProfile:value});
+            }
+            saveSettingsDebounced();syncUi();
+            window.dispatchEvent(new Event('ig-routing-change'));
+        });
+    }
 }
 async function previewPrompt(){
     syncUi();const serial=++tokenSerial,s=settings(),key=chatKey();
@@ -262,7 +302,9 @@ function setupUi(){
     const parent=document.getElementById('ig-pane-context');parent.prepend(panel);
     for(const input of panel.querySelectorAll('[data-scene-setting]'))input.addEventListener(input.type==='range'?'input':'change',()=>{
         const key=input.dataset.sceneSetting,value=input.type==='checkbox'?input.checked:['number','range'].includes(input.type)?Number(input.value):input.value;
-        root().sceneAutomation=automationSettings({...settings(),[key]:value});saveSettingsDebounced();cancel();syncUi();updateInjection();renderCommands();schedulePreview();
+        root().sceneAutomation=automationSettings({...settings(),[key]:value});
+        if(key==='apiProfile')root().automationRouting=routingSettings({...root().automationRouting,sceneProfile:value});
+        saveSettingsDebounced();cancel();syncUi();updateInjection();renderCommands();schedulePreview();
         window.dispatchEvent(new Event('ig-automation-state-change'));
         if(['enabled','backgrounds'].includes(key))loadBackgroundContext();
         if(['enabled','commandless','mode'].includes(key))status(!settings().enabled?OFF_STATUS:isCommandless(settings())?'Descriptions-only scene context enabled. No scene commands will execute.':'');
@@ -278,7 +320,9 @@ function setupUi(){
     panel.querySelector('[data-scene-cancel]').addEventListener('click',()=>{cancel();status('Automation request cancelled.');});syncUi();
 }
 export function setupSceneAutomation(){
-    root().sceneAutomation=automationSettings(root().sceneAutomation);setupUi();
+    root().sceneAutomation=automationSettings(root().sceneAutomation);
+    root().automationRouting=routingSettings(root().automationRouting,root().sceneAutomation.apiProfile);
+    setupRoutingUi();setupUi();
     if(event_types.GENERATION_AFTER_COMMANDS)eventSource.on(event_types.GENERATION_AFTER_COMMANDS,begin);
     if(event_types.GENERATION_STARTED)eventSource.on(event_types.GENERATION_STARTED,(type,options,dryRun)=>{if(['quiet','impersonate'].includes(type)){updateInjection('',true);return;}if(!dryRun)cancel();updateInjection(speaker(options),['quiet','impersonate'].includes(type)||apiBusy);});
     if(event_types.GROUP_WRAPPER_STARTED)eventSource.on(event_types.GROUP_WRAPPER_STARTED,()=>{groupRunning=true;});

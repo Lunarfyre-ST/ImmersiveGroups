@@ -321,6 +321,9 @@ async function initializeSceneUI() {
 
 	const settingsHtml = await $.get(`${extensionFolderPath}/html/settings.html`);
 	$("#extensions_settings").append(settingsHtml);
+	const automationDrawerHtml = await $.get(`${extensionFolderPath}/html/automation-drawer.html`);
+	const automationHost = document.getElementById("extensions_settings2") || document.getElementById("extensions_settings");
+	if (automationHost) $(automationHost).append(automationDrawerHtml);
 
 	/* Prome Core Actions */
 	$("#prome-enable-vn").on("click", onVNUI_Click);
