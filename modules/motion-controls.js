@@ -3,7 +3,7 @@ import { MOTION_EFFECTS, MOTION_RULES, animationDisplayValue, animationStoredVal
 import { previewMotion, stopMotionPreview, playReaction, motionTargets } from './scene-motion.js';
 const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;return node;};
 export function mountMotionControls(parent,{settings,write,experimental=parent}){
-    const controls=[],previews=[];let section='';
+    const controls=[],previews=[],boxes=[];let section='',waitingLabel=null;
     parent.append(el('h3','Idle animations'));
     const ordered=['breathing','backgroundPan',...MOTION_EFFECTS.filter(e=>!['breathing','backgroundPan'].includes(e.id)).map(e=>e.id)].map(id=>MOTION_EFFECTS.find(e=>e.id===id));
     for(const effect of ordered){
@@ -22,7 +22,7 @@ export function mountMotionControls(parent,{settings,write,experimental=parent})
         if(choices){const [suffix,title,items]=choices,input=el('select'),label=el('label',title);input.dataset.animationSetting=`${effect.id}Motion${suffix}`;input.setAttribute('aria-label',`${effect.title}: ${title}`);for(const [value,text] of items)input.append(new Option(text,value));input.addEventListener('change',()=>write(input.dataset.animationSetting,input.value));label.append(input);box.append(label);controls.push(input);}
         if(effect.id==='backgroundPan'){const input=el('select'),label=el('label','Mobile scrolling');input.dataset.animationSetting='backgroundPanMotionMobileVertical';input.setAttribute('aria-label','Mobile background scrolling');input.append(new Option('Horizontal','false'),new Option('Vertical','true'));input.addEventListener('change',()=>write(input.dataset.animationSetting,input.value==='true'));label.append(input);box.append(label,el('small','Moves across the cropped background, then back. Left reverses horizontal movement; Up reverses vertical movement. One-way duration sets the speed. Desktop retains its regular pan.'));controls.push(input);}
         if(effect.id==='breathing'){
-            const label=el('label','Waiting-character intensity (%)'),pair=el('span');label.className='ig-live-slider';pair.className='prome-number-pair';
+            const label=el('label','Waiting-character intensity (%)'),pair=el('span');label.className='ig-live-slider ig-waiting-intensity';waitingLabel=label;pair.className='prome-number-pair';
             for(const type of ['range','number']){const input=el('input');input.type=type;input.min='0';input.max='100';input.step=type==='number'?'any':'1';input.dataset.animationSetting='breathingMotionWaitingStrength';input.setAttribute('aria-label',`Waiting-character intensity (%)${type==='number'?', exact value':''}`);input.addEventListener(type==='range'?'input':'change',()=>{if(input.value!=='')write(input.dataset.animationSetting,input.value);});pair.append(input);controls.push(input);}label.append(pair);box.append(label,el('small','With all characters enabled, waiting characters breathe at this percentage of the speaker’s intensity. 0 stops their breathing; 100 keeps it equal.'));
         }
         const demo=el('div');demo.className='ig-motion-demo';demo.setAttribute('aria-hidden','true');
@@ -36,8 +36,13 @@ export function mountMotionControls(parent,{settings,write,experimental=parent})
             const refresh=()=>{const value=target.value;target.replaceChildren(new Option('Current speaker',''),...motionTargets().map(c=>new Option(c.name,c.avatar)));target.value=value;};target.addEventListener('focus',refresh);refresh();
             const play=el('button','Play reaction in scene');play.type='button';play.className='menu_button';play.addEventListener('click',()=>{const played=target.value?playReaction(target.value):playReaction();status.textContent=played?'Reaction played.':'Enable reaction motions and choose a visible character, or wait for a current speaker.';});actions.append(target,play);
         }
-        box.append(actions,status);container.append(box);
+        box.append(actions,status);container.append(box);boxes.push({box,check});
+        // Simple mode keeps only the enable checkbox for the idle effects.
+        if(['breathing','backgroundPan'].includes(effect.id))for(const child of box.children)if(child!==summary&&child!==label)child.classList.add('ig-adv');
     }
-    function sync(){for(const input of controls){const key=input.dataset.animationSetting,value=settings()[key];if(input.type==='checkbox')input.checked=value;else if(input!==document.activeElement)input.value=animationDisplayValue(key,value);}for(const preview of previews)stopMotionPreview(preview);}
+    function sync(){for(const input of controls){const key=input.dataset.animationSetting,value=settings()[key];if(input.type==='checkbox')input.checked=value;else if(input!==document.activeElement)input.value=animationDisplayValue(key,value);}for(const preview of previews)stopMotionPreview(preview);
+        // Dim an effect's settings while it is off, and the waiting-character slider when only the speaker animates.
+        for(const {box,check} of boxes)box.dataset.effectOff=String(!check.checked);
+        if(waitingLabel)waitingLabel.dataset.scopeSpeaker=String(settings().breathingMotionScope==='speaker');}
     return {sync};
 }

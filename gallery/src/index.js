@@ -1366,7 +1366,7 @@ function createShortcutControls() {
         <label><input type="checkbox" data-localimage-enabled> Render image commands</label>
         <label>Maximum image height (px; 0 = unlimited)<input class="text_pole" type="number" min="0" max="4000" step="1" data-localimage-ui="imageMaxHeight"></label>
         <small>Images fit the message width and keep their proportions.</small>
-        <details><summary>Gallery shortcuts</summary>
+        <details class="ig-adv"><summary>Gallery shortcuts</summary>
         <label><input type="checkbox" data-localimage-ui="showCharacterButton"> Show character gallery icon</label>
         <label><input type="checkbox" data-localimage-ui="showPersonaButton"> Show persona gallery icon</label>
         <label>Quick Image Send<select data-localimage-ui="quickSendPlacement" aria-label="Quick Image Send placement"><option value="scene">Backgrounds / images menu</option><option value="both">Scene menu + floating icon</option><option value="floating">Floating icon only</option><option value="hidden">Hide shortcuts</option></select></label>
@@ -1376,8 +1376,8 @@ function createShortcutControls() {
         <label>Distance from screen edge (px; default 20)<input class="text_pole" type="number" min="0" max="300" step="1" data-localimage-ui="buttonOffsetX"></label>
         <label>Distance from bottom (px; default 100)<input class="text_pole" type="number" min="0" max="600" step="1" data-localimage-ui="buttonOffsetBottom"></label>
         </fieldset><button type="button" class="menu_button" data-localimage-action="reset">Reset image display &amp; shortcuts</button></details>
-        <details><summary>Refresh &amp; diagnostics</summary><p data-localimage-render-status></p><button type="button" class="menu_button" data-localimage-action="refresh">Refresh chat images</button><small>Shared image command: <code>::img general image-name::</code></small></details>
-        <details><summary>Individual gallery folders</summary><div class="local-image-panel-toolbar"><button type="button" class="menu_button" data-localimage-action="general">General Gallery</button><button type="button" class="menu_button" data-localimage-action="character">Character Gallery</button><button type="button" class="menu_button" data-localimage-action="persona">My Gallery</button></div></details>`;
+        <details class="ig-adv"><summary>Refresh &amp; diagnostics</summary><p data-localimage-render-status></p><button type="button" class="menu_button" data-localimage-action="refresh">Refresh chat images</button><small>Shared image command: <code>::img general image-name::</code></small></details>
+        <details class="ig-adv"><summary>Individual gallery folders</summary><div class="local-image-panel-toolbar"><button type="button" class="menu_button" data-localimage-action="general">General Gallery</button><button type="button" class="menu_button" data-localimage-action="character">Character Gallery</button><button type="button" class="menu_button" data-localimage-action="persona">My Gallery</button></div></details>`;
     const enabledControl = controls.querySelector('[data-localimage-enabled]');
     enabledControl.checked = getSettings().enabled !== false;
     enabledControl.addEventListener('change', () => { getSettings().enabled = enabledControl.checked; saveSettings(); });

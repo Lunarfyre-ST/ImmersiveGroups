@@ -152,6 +152,8 @@ export const defaultSettings = {
     stageNamesAbove: false,
     stageCenterCards: false,
     settingsTabsCentered: true,
+    uiMode: "advanced",
+    uiModeNoticeDismissed: true,
     stageSpeakPlacement: "top",
     stageOutfitPlacement: "top",
     stageBackgroundPlacement: "top",

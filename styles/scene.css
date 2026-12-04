@@ -599,7 +599,6 @@ body.waifuMode.spriteDefocusTint.worldTint.tintCharacter.tintShared #expression-
 .ig-settings-tabs { display:flex; flex-wrap:wrap; gap:6px; padding:4px 0 8px; }
 .ig-settings-tabs button { flex:0 0 auto; padding:8px 10px; border:1px solid var(--SmartThemeBorderColor); border-radius:8px; color:#202124; background:#e5e5e8; cursor:pointer; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .ig-settings-tabs button[aria-selected="true"] { background:#5b5b5b; color:#fff; border-color:#858585; }
-.ig-centered-tabs .ig-settings-tabs { justify-content:safe center; }
 .ig-settings-panes > section { padding:8px 0; }
 .ig-settings-panes [hidden] { display:none !important; }
 .ig-settings-panes section > small, .ig-settings-toolbar small { display:block; opacity:.75; line-height:1.5; }
@@ -657,7 +656,6 @@ body.ig-mobile-group #expression-wrapper, body.ig-mobile-group #visual-novel-wra
 .ig-advanced summary { cursor:pointer; padding:8px 0; }
 .ig-roadmap dt { font-weight:600; margin-top:14px; }
 .ig-roadmap dd { margin:5px 0 10px 12px; line-height:1.5; opacity:.85; }
-.ig-settings-shell:is([data-active-tab=gallery],[data-active-tab=context],[data-active-tab=about]) > .ig-settings-toolbar { display:none; }
 #ig-stage-bottom[data-center=true] { justify-content:safe center; }
 #ig-stage-bottom[data-center=true] .ig-bottom-group { justify-content:safe center; }
 .ig-background-description { grid-column:1 / -1; display:flex; flex-direction:column; gap:5px; }
@@ -742,7 +740,6 @@ body.waifuMode :is(#visual-novel-wrapper,#ig-mobile-sprites) > .expression-holde
 #ig-character-colors input[type=color] { margin-inline-start:auto; flex:none; }
 .ig-settings-shell :is(input,select,textarea):disabled { opacity:.45; cursor:default; }
 .ig-settings-shell fieldset:disabled { opacity:.6; }
-.ig-settings-shell:is([data-active-tab=gallery],[data-active-tab=context],[data-active-tab=about]) > .ig-preset-toolbar { display:none; }
 #ig-automation-gallery { margin-bottom:14px; }
 #ig-pane-context .ig-gallery-section :is(label,summary) { font-size:inherit; }
 @media(max-width:600px){.ig-settings-toolbar > label { width:100%; }.ig-preset-content .ig-tool-actions > button { flex:1 1 100px; }#ig-character-colors .menu_button { padding:5px 8px; }}

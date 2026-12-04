@@ -1,0 +1,191 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Settings polish (Phase 1): tab contrast, horizontal buttons, aligned checkbox rows,
+   unified slider rows and in-tab layout fixes. Scoped to the settings drawer and the
+   Scene tuning popup; the standalone gallery and library dialogs are untouched. */
+
+/* Header: labels stay on one line beside their selects, and wrap the select below only when space runs out. */
+.ig-settings-toolbar > label { flex-wrap:wrap; white-space:nowrap; }
+.ig-settings-toolbar > label > select { flex:1 1 160px; min-width:0; white-space:normal; }
+.ig-settings-toolbar .ig-profile-note { display:block; border-inline-start:3px solid rgba(var(--ig-accent),.65); padding:2px 0 2px 8px; font-size:12px; line-height:1.45; opacity:.85; }
+
+/* Tabs: dark and muted when inactive; the selected tab carries its accent and higher contrast. */
+.ig-settings-shell .ig-settings-tabs > button {
+    background:rgba(0,0,0,.28);
+    color:var(--SmartThemeBodyColor,#e8e9ed);
+    color:color-mix(in srgb,var(--SmartThemeBodyColor,#e8e9ed) 72%,transparent);
+    border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18));
+    border-block-end:3px solid rgba(var(--ig-accent),.5);
+}
+.ig-settings-shell .ig-settings-tabs > button:hover:not([aria-selected=true]) {
+    background:rgba(var(--ig-accent),.14);
+    color:var(--SmartThemeBodyColor,#e8e9ed);
+}
+.ig-settings-shell .ig-settings-tabs > button[aria-selected=true] {
+    background:rgba(var(--ig-accent),.3);
+    color:var(--SmartThemeBodyColor,#fff);
+    font-weight:700;
+    border-color:rgba(var(--ig-accent),.85);
+    border-block-end:3px solid rgb(var(--ig-accent));
+    box-shadow:0 0 0 1px rgba(var(--ig-accent),.35),0 2px 8px rgba(0,0,0,.35);
+}
+
+/* Buttons size to their content, wrap only when the container is narrower than the text. */
+:is(.ig-settings-shell,.ig-live-tuning) .menu_button {
+    width:fit-content !important;
+    max-width:100%;
+    min-width:0;
+    flex:0 0 auto;
+    box-sizing:border-box;
+    padding:7px 12px;
+    white-space:normal;
+    overflow-wrap:normal;
+    word-break:normal;
+    text-align:center;
+    justify-content:center;
+}
+.ig-live-tuning > .menu_button[data-live-outfits] { width:100% !important; margin-top:12px; }
+.ig-settings-shell .ig-settings-panes .ig-gallery-intro > .menu_button { display:inline-flex; margin-top:6px; }
+/* Compact inline reset beside a numeric field. */
+.ig-settings-shell .ig-inline-reset,
+.ig-settings-shell :is(.prome-number-pair,.prome-layout-controls) > .menu_button {
+    flex:none;
+    padding:3px 9px;
+    font-size:.85em;
+    white-space:nowrap;
+}
+
+/* Checkbox rows: checkbox and label sit together on one line, left aligned. */
+.ig-settings-shell label.checkbox_label,
+.ig-settings-shell label:has(> input[type=checkbox]):not(:has(> :is(input:not([type=checkbox]),select,textarea))) {
+    display:flex;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:flex-start;
+    gap:8px;
+    text-align:start;
+}
+.ig-settings-shell label:has(> input[type=checkbox]) > input[type=checkbox] { flex:none; margin:0; }
+/* A "Shared" badge sits inline right after the label text. */
+.ig-settings-shell label:has(> .ig-shared-badge):not(:has(> input[type=checkbox])) { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; }
+.ig-settings-shell label:has(> .ig-shared-badge) > :is(input[type=number],input.text_pole,select) { flex:1 1 100%; }
+.ig-settings-shell .ig-profile-badge { margin-inline-start:0; }
+
+/* Slider rows: label with inline hint, slider, number, and an optional compact reset. */
+:is(.ig-settings-shell,.ig-live-tuning) :is(.prome-number-pair,.prome-layout-controls) { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; min-width:0; }
+:is(.ig-settings-shell,.ig-live-tuning) :is(.prome-number-pair,.prome-layout-controls) > input[type=range] { flex:1 1 auto; min-width:60px; width:auto; }
+:is(.ig-settings-shell,.ig-live-tuning) :is(.prome-number-pair,.prome-layout-controls) > input[type=number] { flex:0 0 70px; width:70px; margin:0; }
+.ig-settings-shell :is(.ig-hint,.prome-number-setting > span > small,.prome-settings-section > label:not(.prome-number-setting) > small:not(.ig-profile-badge)) {
+    display:inline;
+    margin-inline-start:2px;
+    font-size:.85em;
+    font-weight:400;
+    opacity:.65;
+}
+.ig-settings-shell :is(.ig-hint,.prome-number-setting > span > small,.prome-settings-section > label:not(.prome-number-setting) > small:not(.ig-profile-badge))::before { content:"· "; }
+.ig-sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+
+/* Controls tab: "Fit & name sizes" gets a full-width row; toggles and the color picker use a roomy grid. */
+.ig-settings-shell .ig-fit-drawer { grid-column:1 / -1; border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15)); border-radius:6px; padding:0 10px; }
+.ig-settings-shell .ig-fit-drawer > summary { cursor:pointer; padding:8px 0; font-weight:600; }
+.ig-settings-shell .ig-fit-drawer > label:not(:has(> input[type=checkbox])) { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:8px 0; }
+.ig-settings-shell .ig-fit-drawer > label > :is(input[type=number],select) { flex:0 0 80px; width:80px; margin:0; }
+.ig-settings-shell .ig-fit-drawer > label > input[type=range] { flex:1 1 100px; min-width:60px; }
+.ig-settings-shell .prome-settings-toggles { grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:8px 14px; }
+.ig-settings-shell .prome-settings-toggles > .ig-lock-status { grid-column:1 / -1; margin:-2px 0 2px 26px; }
+.ig-settings-shell label.ig-color-inline { grid-column:1 / -1; display:flex; flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:10px; }
+.ig-settings-shell label.ig-color-inline > input[type=color] { flex:none; width:44px; height:30px; padding:2px; }
+
+/* Animations: fade settings dim while fades are off; linked timings show one duration. */
+.ig-animation-group[data-fades=off] > label:not(:nth-of-type(1)) { opacity:.5; }
+.ig-animation-group .ig-fade-timing[hidden] { display:none !important; }
+
+/* About: footer links read as one separated line. */
+.ig-settings-shell #ig-pane-about .local-image-panel-toolbar { align-items:center; gap:6px 10px; padding-inline:0; }
+.ig-settings-shell .ig-sep { opacity:.5; user-select:none; }
+
+/* ---- Phase 2: persistent header diet, 4x2 tab grid, System tab, Automation cards ---- */
+/* Header: title bar, master toggle, compact Preview/Profile pair, one profile callout, clickable status pills. */
+.ig-settings-toolbar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:6px 10px; padding:6px 0 8px; }
+.ig-settings-toolbar > label { flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:2px; font-size:.85em; white-space:normal; }
+.ig-settings-toolbar > label > select { flex:none; width:100%; }
+.ig-settings-toolbar > :is(.ig-profile-callout,.ig-automation-summary) { grid-column:1 / -1; }
+.ig-profile-callout { display:block; margin:0; border-inline-start:3px solid rgba(var(--ig-accent),.7); padding:4px 0 4px 8px; font-size:12px; line-height:1.45; opacity:.9; }
+.ig-profile-callout.ig-profile-mismatch { border-inline-start-color:#c49053; }
+.ig-automation-summary > button { font:inherit; color:inherit; cursor:pointer; padding:3px 7px; border:1px solid var(--SmartThemeBorderColor); border-radius:7px; background:transparent; overflow-wrap:anywhere; text-align:start; }
+.ig-automation-summary > button[data-enabled="true"] { background:rgba(103,163,135,.12); border-color:rgba(103,163,135,.35); }
+.ig-automation-summary > button:hover { background:rgba(var(--ig-accent),.16); }
+.ig-automation-summary > button:focus-visible { outline:2px solid rgba(var(--ig-accent),.9); outline-offset:1px; }
+
+/* Eight tabs in two even rows of four. */
+.ig-settings-shell .ig-settings-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.ig-settings-shell .ig-settings-tabs > button { min-width:0; padding:8px 2px; text-align:center; font-size:clamp(10px,2.85vw,14px); overflow-wrap:normal; word-break:keep-all; }
+
+/* System tab sections. */
+.ig-settings-panes .ig-system-section { margin:0 0 8px; border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.15)); border-radius:7px; }
+.ig-settings-panes .ig-system-section > summary { cursor:pointer; padding:9px 10px; font-weight:600; }
+.ig-system-body { padding:2px 10px 10px; min-width:0; }
+.ig-system-body > small { display:block; line-height:1.5; opacity:.8; }
+.ig-system-section[open] > summary { border-block-end:1px solid rgba(var(--ig-accent),.2); }
+
+/* "How ... works" disclosures. */
+.ig-settings-shell .ig-how { margin:2px 0; }
+.ig-settings-shell .ig-how > summary { cursor:pointer; font-size:.9em; opacity:.85; padding:4px 0; }
+.ig-settings-shell .ig-how > :is(small,p) { display:block; margin:4px 0 6px; }
+
+/* Characters: keep the Scaling breakdown arrow off the card border. */
+.ig-settings-shell .ig-scale-breakdown { margin:10px 0 4px; padding-inline-start:12px; }
+
+/* About links are chips, so wrapping never leaves a dangling separator. */
+.ig-settings-shell .ig-about-links { display:flex; flex-wrap:wrap; gap:6px 8px; margin-block:8px; }
+.ig-settings-shell .ig-about-links > a { padding:4px 10px; border:1px solid rgba(var(--ig-accent),.45); border-radius:999px; text-decoration:none; font-size:.9em; }
+.ig-settings-shell .ig-about-links > a:hover { background:rgba(var(--ig-accent),.16); }
+.ig-credits-wrap[hidden] { display:none; }
+
+/* Automation: two sibling cards. A card whose master toggle is off folds to its title, toggle and a status line. */
+#ig-pane-context label:has(> select) { display:flex; flex-direction:column; align-items:stretch; gap:4px; }
+#ig-pane-context label:has(> select) > select { width:100%; }
+#ig-scene-automation:has(input[data-scene-setting=enabled]:not(:checked)) > :not(h4):not(:nth-child(2)):not(:nth-child(3)):not([data-scene-status]) { display:none; }
+#ig-gallery-model-prompt:has(input[data-gallery-setting=enabled]:not(:checked)) > :not(h4):not(:nth-child(2)):not(:nth-child(3)) { display:none; }
+#ig-gallery-model-prompt:has(input[data-gallery-setting=enabled]:not(:checked))::after { content:"Off: image instructions are not added to the prompt."; display:block; font-size:12px; line-height:1.45; opacity:.75; border-inline-start:2px solid var(--SmartThemeBorderColor,#777); padding-inline-start:8px; }
+
+/* Simple / Advanced detail level. Hiding is presentation only: hidden controls keep their saved values. */
+.ig-settings-shell[data-ui-mode=simple] .ig-adv { display:none !important; }
+.ig-header-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; margin-block:4px; }
+.ig-header-row > .checkbox_label { margin:0; }
+.ig-mode-switch { display:inline-flex; border:1px solid rgba(var(--ig-accent,150,150,150),.55); border-radius:999px; overflow:hidden; }
+.ig-mode-switch > button { border:0; background:transparent; color:inherit; padding:4px 12px; font:inherit; font-size:.9em; cursor:pointer; width:auto; }
+.ig-mode-switch > button[aria-pressed=true] { background:rgba(var(--ig-accent,150,150,150),.35); font-weight:600; }
+.ig-mode-notice { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0; padding:6px 10px; border:1px solid rgba(var(--ig-accent,150,150,150),.45); border-radius:7px; font-size:.9em; line-height:1.4; }
+.ig-mode-notice[hidden], .ig-hidden-customized[hidden] { display:none; }
+.ig-mode-notice > span { flex:1 1 200px; min-width:0; }
+.ig-hidden-customized { display:block; margin:4px 0; padding:4px 10px; border:1px dashed rgba(var(--ig-accent,150,150,150),.6); border-radius:7px; background:transparent; color:inherit; font:inherit; font-size:.85em; text-align:start; cursor:pointer; width:fit-content; max-width:100%; white-space:nowrap; overflow-wrap:normal; }
+@media (max-width:480px) { .ig-hidden-customized { white-space:normal; } }
+.ig-hidden-customized:hover { background:rgba(var(--ig-accent,150,150,150),.16); }
+
+/* Controls whose master toggle is off stay usable but look inactive. */
+.ig-settings-shell .ig-dependent-off,
+.ig-settings-shell .ig-motion-controls[data-effect-off=true] > :not(summary):not(label:first-of-type),
+.ig-settings-shell .ig-waiting-intensity[data-scope-speaker=true] { opacity:.5; }
+.ig-settings-shell .ig-label-text { min-width:0; }
+.ig-settings-shell .ig-label-text > .ig-shared-badge { display:inline-block; vertical-align:middle; }
+[data-scene-status]:empty { display:none; }
+/* Checkbox colour rows keep the box beside its (wrapping) text instead of on its own line. */
+.ig-color-field:has(> input[type=checkbox]),
+#ig-character-colors .ig-color-field:has(> input[type=checkbox]) { flex-wrap:nowrap; gap:8px; }
+.ig-color-field:has(> input[type=checkbox]) > input[type=checkbox] { flex:none; margin:0; }
+
+/* ---- Phase 4A: Scene tuning drawer ---- */
+/* Dependent controls sit under their toggle, indented, and dim while it is off. */
+.ig-live-tuning [data-live-toggles] > label.ig-live-dependent { margin:0 0 8px; padding-inline-start:26px; }
+.ig-live-tuning [data-live-toggles] > label.ig-live-slider { flex-direction:column; align-items:stretch; gap:4px; }
+.ig-live-tuning [data-live-toggles] > label:has(> input[type=color]) { align-items:center; gap:10px; }
+.ig-live-tuning .ig-dependent-off { opacity:.5; }
+/* Checkbox rows in Scene tuning (e.g. the fade link toggles) keep the box inline before its label. */
+.ig-live-tuning label:has(> input[type=checkbox]):not(:has(> :is(input:not([type=checkbox]),select,textarea))) { display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; text-align:start; }
+.ig-live-tuning label:has(> input[type=checkbox]) > input[type=checkbox] { flex:none; margin:0; width:auto; }
+/* Preset actions on one row, layout file actions on another. */
+:is(.ig-settings-shell,.ig-live-tuning) .ig-preset-actions { display:flex; flex-wrap:nowrap; gap:6px; margin:6px 0 0; }
+:is(.ig-settings-shell,.ig-live-tuning) .ig-preset-files { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:6px 0 8px; }
+:is(.ig-settings-shell,.ig-live-tuning) :is(.ig-preset-actions,.ig-preset-files) > .menu_button { width:auto !important; min-width:0; margin:0; justify-content:center; white-space:nowrap; padding-inline:8px; }
+:is(.ig-settings-shell,.ig-live-tuning) .ig-preset-actions > .menu_button { flex:1 1 auto; }

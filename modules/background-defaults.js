@@ -5,38 +5,72 @@ import { chooseBackgroundDefault, rememberBackgroundChoice } from './background-
 const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 // Only extension settings are saved here. Never save, reload, or edit chat messages.
-export function setupBackgroundDefaults({settings,characters,readFiles,pick}) {
-    let timer,epoch=0,stoppedScope='',lastScope='',lastResult='';
+export function setupBackgroundDefaults({settings,characters,readFiles,pick,matchUrl}) {
+    let timer,epoch=0,stoppedScope='',lastScope='',pendingScope='',appliedScope='',lastResult='',applying=false,dirtySave=false;
     const avatars=()=>characters().map(c=>c.avatar).sort();
-    const chatKey=()=>{const ctx=getContext(),id=ctx.getCurrentChatId?.();return id?JSON.stringify([ctx.groupId!=null?`group:${ctx.groupId}`:`character:${ctx.characters?.[ctx.characterId]?.avatar||''}`,String(id)]):'';};
+    const chatKey=()=>{const ctx=getContext(),id=ctx.getCurrentChatId?.();if(!id)return '';if(ctx.groupId!=null)return JSON.stringify([`group:${ctx.groupId}`,String(id)]);const avatar=ctx.characters?.[ctx.characterId]?.avatar||'';return avatar?JSON.stringify([`character:${avatar}`,String(id)]):'';};
     const scope=()=>JSON.stringify([chatKey(),avatars()]);
     const report=text=>{if(status)status.textContent=text;lastResult=text;window.dispatchEvent(new Event('ig-background-default-status'));};
-    function cancel(){clearTimeout(timer);epoch++;}
-    function manual(file){cancel();stoppedScope=scope();const key=chatKey();if(key&&typeof file==='string'&&file){Object.defineProperty(settings().backgroundChatChoices||={},key,{value:file,writable:true,enumerable:true,configurable:true});rememberBackgroundChoice(settings(),file);saveSettingsDebounced();}report('Manual background choice kept for this chat.');}
+    const flushSave=()=>{if(!dirtySave)return;dirtySave=false;saveSettingsDebounced.flush?.();};
+    function saveChoice(file){
+        const key=chatKey();
+        if(!key||typeof file!=='string'||!file)return false;
+        Object.defineProperty(settings().backgroundChatChoices||={},key,{value:file,writable:true,enumerable:true,configurable:true});
+        rememberBackgroundChoice(settings(),file);
+        dirtySave=true;saveSettingsDebounced();
+        return true;
+    }
+    function cancel(){clearTimeout(timer);epoch++;pendingScope='';}
+    function manual(file){cancel();stoppedScope=scope();saveChoice(file);report('Manual background choice kept for this chat.');}
+    function remember(file){cancel();stoppedScope=scope();if(saveChoice(file))report(`Saved ${file} for this chat.`);}
     async function apply(token,expected){
         const valid=()=>token===epoch&&scope()===expected&&settings().backgroundAutoLoad&&stoppedScope!==expected&&!chat_metadata?.custom_background;
+        if(token===epoch&&scope()===expected&&settings().backgroundAutoLoad&&stoppedScope!==expected&&chat_metadata?.custom_background){pendingScope='';report('Blocked by native chat background lock.');return;}
         if(!valid())return;
         try{
-            const files=await readFiles();if(!valid())return;
+            const files=await readFiles();
+            if(token===epoch&&scope()===expected&&settings().backgroundAutoLoad&&stoppedScope!==expected&&chat_metadata?.custom_background){pendingScope='';report('Blocked by native chat background lock.');return;}
+            if(!valid())return;
             const s=settings(),key=chatKey(),saved=s.backgroundRestoreChat&&own(s.backgroundChatChoices,key)?s.backgroundChatChoices[key]:'';
             const choice=files.includes(saved)?{file:saved,reason:'saved chat background'}:chooseBackgroundDefault(files,s,avatars());
-            if(!choice){report('No matching default or shared linked background.');return;}
-            if(!valid())return;pick(choice.file,{automatic:true,isCurrent:valid});report(`Requested ${choice.file} (${choice.reason}).`);
-        }catch(error){report(error.message);console.warn('[ImmersiveGroups] Background default:',error.message);}
+            if(!choice){pendingScope='';appliedScope=expected;report('No matching default or shared linked background.');return;}
+            if(!valid())return;
+            applying=true;
+            try{pick(choice.file,{automatic:true,isCurrent:valid});}finally{applying=false;}
+            pendingScope='';appliedScope=expected;
+            report(`Requested ${choice.file} (${choice.reason}).`);
+        }catch(error){if(token===epoch)pendingScope='';report(error.message);console.warn('[ImmersiveGroups] Background default:',error.message);}
     }
-    function schedule(){
-        cancel();const current=scope();if(current!==lastScope){lastScope=current;stoppedScope='';lastResult='';window.dispatchEvent(new Event('ig-background-default-status'));}
+    function schedule({force=false}={}){
+        const current=scope();
+        if(current!==lastScope){lastScope=current;stoppedScope='';appliedScope='';lastResult='';window.dispatchEvent(new Event('ig-background-default-status'));}
+        if(!force&&(current===pendingScope||current===appliedScope))return;
+        cancel();
         if(!settings().backgroundAutoLoad||!chatKey()||!avatars().length)return;
+        pendingScope=current;
         const token=epoch,delay=Math.max(0,Math.min(10000,Number(settings().backgroundAutoDelay)||0));
         timer=setTimeout(()=>apply(token,current),delay);
     }
     // Native user choices also cancel in-flight fetches and pending delayed defaults.
     document.addEventListener('click',event=>{
-        const node=event.target.closest?.('.bg_example'),control=event.target.closest?.('.jg-button,.mobile-only-menu-toggle');
-        const selecting=document.getElementById('Backgrounds')?.classList.contains('bg-selection-mode')&&node?.getAttribute('custom')!=='true';
-        if(node&&!(control&&node.contains(control))&&!selecting&&node.dataset.igAutomatic!=='true')manual(node.getAttribute('bgfile'));
+        const node=event.target.closest?.('.bg_example');
+        if(!node||node.dataset.igAutomatic==='true')return;
+        const managed=node.dataset.igLinkedManaged==='true';
+        const control=!managed&&event.target.closest?.('.jg-button,.mobile-only-menu-toggle');
+        const selecting=!managed&&document.getElementById('Backgrounds')?.classList.contains('bg-selection-mode')&&node.getAttribute('custom')!=='true';
+        if(!(control&&node.contains(control))&&!selecting)manual(node.getAttribute('bgfile'));
     },true);
-    for(const key of ['CHAT_CHANGED','GROUP_UPDATED'])if(event_types[key])eventSource.on(event_types[key],()=>{refreshCharacters();schedule();});
+    window.addEventListener('pagehide',flushSave);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});
+    if(event_types.CHAT_CHANGED)eventSource.on(event_types.CHAT_CHANGED,()=>{refreshCharacters();schedule({force:true});});
+    if(event_types.GROUP_UPDATED)eventSource.on(event_types.GROUP_UPDATED,()=>{refreshCharacters();schedule();});
+    for(const key of ['APP_READY','SETTINGS_UPDATED'])if(event_types[key])eventSource.on(event_types[key],()=>{if(scope()!==lastScope){refreshCharacters();schedule();}});
+    if(event_types.FORCE_SET_BACKGROUND)eventSource.on(event_types.FORCE_SET_BACKGROUND,payload=>{
+        if(applying||chat_metadata?.custom_background||!chatKey()||pendingScope===scope())return;
+        const raw=typeof payload==='string'?payload:payload?.path||payload?.url||'';
+        const file=matchUrl?.(raw)||(typeof payload?.path==='string'&&!payload.path.includes('/')&&!payload.path.includes('(')?payload.path:null);
+        if(file)remember(file);
+    });
     const pane=document.getElementById('ig-pane-backgrounds'),section=el('details');section.className='ig-advanced ig-background-defaults';section.append(el('summary','On chat load'));
     const enabled=el('input');enabled.type='checkbox';enabled.checked=Boolean(settings().backgroundAutoLoad);enabled.dataset.bgAuto='';const enabledLabel=el('label');enabledLabel.append(enabled,document.createTextNode(' Load a matching background when opening a chat'));section.append(enabledLabel,el('small','Off by default. Enable this to restore saved and linked backgrounds when you open a chat.'));
     const delay=el('input');delay.type='number';delay.className='text_pole';delay.min=0;delay.max=10000;delay.step=100;delay.value=settings().backgroundAutoDelay??1000;delay.setAttribute('aria-label','Background load delay (ms)');const delayLabel=el('label','Delay (milliseconds, 0–10000)');delayLabel.append(delay);section.append(delayLabel);
@@ -64,8 +98,8 @@ export function setupBackgroundDefaults({settings,characters,readFiles,pick}) {
         const actions=el('div');actions.className='ig-tool-actions';for(const [label,direction] of [['↑',-1],['↓',1],['Delete',0]]){const button=el('button',label);button.type='button';button.className='menu_button';button.setAttribute('aria-label',`${label==='Delete'?'Delete':direction<0?'Move up':'Move down'} ${rule.label||rule.file}`);button.disabled=direction<0?index===0:direction>0?index===rules.length-1:false;button.addEventListener('click',()=>{if(direction){[rules[index],rules[index+direction]]=[rules[index+direction],rules[index]];}else rules.splice(index,1);saveSettingsDebounced();renderRules();});actions.append(button);}row.append(actions);list.append(row);
     }}
     async function load(){try{files=await readFiles();for(const select of [fallback,file]){const previous=select===fallback?settings().backgroundGlobalDefault:select.value;select.replaceChildren(new Option(select===fallback?'None — use linked backgrounds':'Choose background',''),...files.map(f=>new Option(f,f)));select.value=previous||'';}report(`${files.length} backgrounds available.`);}catch(error){report(error.message);}}
-    enabled.addEventListener('change',()=>{settings().backgroundAutoLoad=enabled.checked;syncLoading();saveSettingsDebounced();schedule();window.dispatchEvent(new Event('ig-background-default-status'));});
-    delay.addEventListener('change',()=>{const value=Number(delay.value);settings().backgroundAutoDelay=Number.isFinite(value)?Math.max(0,Math.min(10000,value)):1000;delay.value=settings().backgroundAutoDelay;saveSettingsDebounced();schedule();});
+    enabled.addEventListener('change',()=>{settings().backgroundAutoLoad=enabled.checked;syncLoading();saveSettingsDebounced();schedule({force:true});window.dispatchEvent(new Event('ig-background-default-status'));});
+    delay.addEventListener('change',()=>{const value=Number(delay.value);settings().backgroundAutoDelay=Number.isFinite(value)?Math.max(0,Math.min(10000,value)):1000;delay.value=settings().backgroundAutoDelay;saveSettingsDebounced();schedule({force:true});});
     restore.addEventListener('change',()=>{settings().backgroundRestoreChat=restore.checked;saveSettingsDebounced();});
     fallback.addEventListener('change',()=>{settings().backgroundGlobalDefault=fallback.value;saveSettingsDebounced();});
     refresh.addEventListener('click',load);section.addEventListener('toggle',()=>{if(section.open&&!files.length)load();});
@@ -74,5 +108,5 @@ export function setupBackgroundDefaults({settings,characters,readFiles,pick}) {
     const summary=()=>!settings().backgroundAutoLoad?'Off':chat_metadata?.custom_background?'Blocked by chat background lock':!chatKey()?'Open a chat':'On';
     const setEnabled=value=>{if(enabled.checked!==Boolean(value)){enabled.checked=Boolean(value);enabled.dispatchEvent(new Event('change',{bubbles:true}));}};
     const openSettings=()=>{const outer=document.getElementById('rm_extensions_block');if(outer&&getComputedStyle(outer).display==='none')document.querySelector('#extensions-settings-button > .drawer-toggle')?.click();const tab=document.getElementById('ig-tab-backgrounds'),drawer=document.querySelector('.prome-vn-settings .inline-drawer-content');if(drawer&&getComputedStyle(drawer).display==='none')drawer.previousElementSibling?.click();tab?.click();section.open=true;section.scrollIntoView({block:'nearest'});enabled.focus({preventScroll:true});};
-    refreshCharacters();schedule();return {cancel,manual,schedule,summary,detail:()=>lastResult,setEnabled,openSettings};
+    refreshCharacters();schedule();return {cancel,manual,remember,schedule,summary,detail:()=>lastResult,setEnabled,openSettings};
 }

@@ -102,6 +102,12 @@ import {
 
 async function loadSettings() {
 	extension_settings[extensionName] = extension_settings[extensionName] || {};
+	// A fresh install starts in Simple; anyone with saved settings stays in Advanced and sees a one-time notice.
+	if (extension_settings[extensionName].uiMode === undefined) {
+		const returning = Object.keys(extension_settings[extensionName]).some(key => !['gallery', 'schemaVersion', 'heightSchemaVersion'].includes(key));
+		extension_settings[extensionName].uiMode = returning ? 'advanced' : 'simple';
+		extension_settings[extensionName].uiModeNoticeDismissed = !returning;
+	}
 	if (extension_settings[extensionName].enableVN_UI === undefined) {
 		Object.assign(extension_settings[extensionName], structuredClone(defaultSettings), { ...extension_settings[extensionName] });
 		if (power_user.waifuMode) {

@@ -25,7 +25,7 @@ module.exports=async(context,url)=>{
  assert.deepEqual(basic,{before:1,moved:true,edited:{name:'Everyday',description:'Normal clothes',hidden:true},removed:0,restored:'Restored',ignored:[]});
  await page.evaluate(()=>ImmersiveGroupsGallery.openLibrary({type:'outfit',search:'Alex/outfit1'}));
  const library=page.locator('.ig-unified-library'),card=library.locator('[data-library-kind=outfit]').filter({has:page.locator('code',{hasText:/^Alex\/outfit1$/})});await card.waitFor();
- await card.getByRole('button',{name:'Add expression images',exact:true}).click();
+ await card.locator('.ig-library-edit').evaluate(n=>n.open=true);await card.getByRole('button',{name:'Add expression images',exact:true}).click();
  await library.getByLabel('Expression image files', {exact:true}).setInputFiles([{name:'neutral.png',mimeType:'image/png',buffer:png},{name:'holiday.png',mimeType:'image/png',buffer:png}]);
  const panel=page.getByRole('dialog',{name:'Add expression images',exact:true}),submit=panel.getByRole('button',{name:'Upload expression images',exact:true});
  await panel.getByLabel('Expression for image 1',{exact:true}).waitFor();await page.waitForFunction(()=>document.querySelector('[aria-label="Expression for image 1"]').value==='neutral');
@@ -37,13 +37,13 @@ module.exports=async(context,url)=>{
  await card.locator('.ig-library-thumbnail').scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>[...document.querySelectorAll('.ig-expression-browser')].some(n=>n.textContent.includes('3 expressions')));
  // Failed writes retain the form and report partial-upload counts honestly.
- await card.getByRole('button',{name:'Add expression images',exact:true}).click();await library.getByLabel('Expression image files',{exact:true}).setInputFiles({name:'joy.png',mimeType:'image/png',buffer:png});
+ await card.locator('.ig-library-edit').evaluate(n=>n.open=true);await card.getByRole('button',{name:'Add expression images',exact:true}).click();await library.getByLabel('Expression image files',{exact:true}).setInputFiles({name:'joy.png',mimeType:'image/png',buffer:png});
  await page.waitForFunction(()=>document.querySelector('[aria-label="Expression for image 1"]').value==='joy');fail=true;await submit.click();await page.waitForFunction(()=>document.querySelector('.ig-library-panel-status').textContent.includes('0 images uploaded before HTTP 500'));
  assert.equal(await panel.isVisible(),true);fail=false;await submit.click();await panel.waitFor({state:'hidden'});assert.equal(uploads.at(-1).filename,'joy-1.png');
  // Unknown/unsafe assignments are rejected before any POST, even outside the UI.
  const rejected=await page.evaluate(async()=>{try{await ImmersiveGroupsSceneLibrary.uploadSprites('Alex/outfit1',[new File(['x'],'x.png')],{expressions:['../bad']});return false;}catch{return true;}});assert.equal(rejected,true);assert.equal(uploads.length,3);
  // A completed upload must not dismiss a different panel opened in the meantime.
- await card.getByRole('button',{name:'Add expression images',exact:true}).click();await library.getByLabel('Expression image files',{exact:true}).setInputFiles({name:'joy.png',mimeType:'image/png',buffer:png});
+ await card.locator('.ig-library-edit').evaluate(n=>n.open=true);await card.getByRole('button',{name:'Add expression images',exact:true}).click();await library.getByLabel('Expression image files',{exact:true}).setInputFiles({name:'joy.png',mimeType:'image/png',buffer:png});
  await page.waitForFunction(()=>document.querySelector('[aria-label="Expression for image 1"]').value==='joy');let release;hold=new Promise(resolve=>{release=resolve;});
  const request=page.waitForRequest('**/api/sprites/upload');await submit.click();await request;await panel.getByRole('button',{name:'Close Add expression images',exact:true}).click();await library.getByRole('button',{name:'Filters',exact:true}).click();
  const response=page.waitForResponse('**/api/sprites/upload');release();await response;hold=null;await page.waitForFunction(()=>document.querySelector('.ig-library-panel-status').textContent.includes('1 sprites uploaded'));

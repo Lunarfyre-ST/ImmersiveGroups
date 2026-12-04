@@ -134,14 +134,21 @@ export function setupQuickReplyLayout() {
     ]) {
         const control = document.getElementById(id);
         const output = document.getElementById(`${id}-value`);
+        const number = document.getElementById(`${id}-number`);
         control.value = config[key];
+        if (number) number.value = config[key];
         output.textContent = config[key];
-        control.addEventListener('input', () => {
-            config[key] = rowCount(control.value, key === 'quickReplyRowsMobile' ? 1 : 2);
+        const update = source => {
+            config[key] = rowCount(source.value, key === 'quickReplyRowsMobile' ? 1 : 2);
             output.textContent = config[key];
+            control.value = config[key];
+            if (source !== number && number) number.value = config[key];
             saveSettingsDebounced();
             scheduleLayout();
-        });
+        };
+        control.addEventListener('input', () => update(control));
+        // Typed values apply on change so intermediate digits are not clamped.
+        number?.addEventListener('change', () => { update(number); number.value = config[key]; });
     }
     for (const [prefix, key, min, max, fallback] of [
         ['prome-mobile-layout-width', 'mobileLayoutWidth', 100, 3000, 1000],

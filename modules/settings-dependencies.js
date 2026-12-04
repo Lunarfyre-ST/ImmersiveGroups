@@ -7,8 +7,10 @@ export function setupSettingsDependencies(){
     }
     function sync(){
         group('#prome-limit-quick-replies','#ig-quick-replies');
-        group('#prome-stage-enabled','#ig-pane-controls');
+        for(const container of ['#ig-controls-placement','#ig-controls-main','#ig-controls-offsets'])group('#prome-stage-enabled',container);
         const dim=document.getElementById('prome-sprite-defocus-tint');if(dim)for(const field of dim.closest('details').querySelectorAll('[data-prome-stage-setting]'))field.disabled=!dim.checked;
+        // Controls that depend on a master toggle dim while it is off (they stay usable).
+        for(const node of document.querySelectorAll('[data-ig-depends]')){const master=document.querySelector(node.dataset.igDepends);node.classList.toggle('ig-dependent-off',Boolean(master)&&!master.checked);}
         const stable=document.getElementById('prome-stable-slots');for(const id of ['prome-sprite-spacing','prome-sprite-spacing-number']){const field=document.getElementById(id);if(field)field.disabled=!stable.checked;}
     }
     const root=document.querySelector('.ig-settings-shell');root.addEventListener('change',sync);root.addEventListener('input',sync);

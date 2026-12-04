@@ -8,7 +8,7 @@ module.exports=async function verifyScenePreferences(context,url){
  await page.locator('#prome-sheld-last_mes').check();assert.equal(await page.locator('#chat > .mes:not(.prome-hidden-message)').count(),1);
  await page.locator('#prome-sheld-last_mes').uncheck();assert.equal(await page.locator('#chat > .mes:not(.prome-hidden-message)').count(),60);
  assert.equal(await page.evaluate(()=>JSON.stringify(ctx.chat)===before027),true);
- assert.equal(await page.locator('#ig-tab-original').textContent(),'Legacy / Prome');
+ assert.equal(await page.locator('#ig-tab-system').textContent(),'System');assert.equal(await page.locator('#ig-pane-original > summary').textContent(),'Legacy / Prome');
  const summary=key=>page.locator(`[data-ig-summary="${key}"]`),scene=key=>page.locator(`[data-scene-setting="${key}"]`);
  assert.equal(await summary('automation').textContent(),'Automation: Off');assert.match(await summary('gallery').textContent(),/^Gallery: On/);
  await page.locator('#ig-tab-context').click();await scene('enabled').check();await scene('scope').selectOption('speaker');
@@ -19,7 +19,7 @@ module.exports=async function verifyScenePreferences(context,url){
  await page.evaluate(()=>{ctx.extensionSettings.ImmersiveGroups.gallery.prompt.placement='before';window.dispatchEvent(new Event('ig-gallery-change'));});assert.match(await summary('gallery').textContent(),/Start of message/);
  // Button background remains independent when together, optionally inherits when split.
  await page.evaluate(()=>colors027.setCharacterColors('alex.png',{background:'#123456',speak:'#aabbcc',inheritSpeak:true}));
- await page.locator('#ig-tab-controls').click();const setting=key=>key.includes('Fade')?page.locator(`#ig-pane-animations [data-animation-setting="${key}"]`):page.locator(`[data-prome-stage-setting="${key}"]`);
+ await page.locator('#ig-tab-interface').click();const setting=key=>key.includes('Fade')?page.locator(`#ig-pane-animations [data-animation-setting="${key}"]`):page.locator(`[data-prome-stage-setting="${key}"]`);
  await setting('stageSpeakPlacement').selectOption('top');await setting('stageOutfitPlacement').selectOption('top');
  const alex=page.locator('.prome-stage-outfit').first();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.prome-stage-outfit')).backgroundColor==='rgb(18, 52, 86)');
  await setting('stageOutfitPlacement').selectOption('bottom');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.prome-stage-outfit')).backgroundColor==='rgb(170, 187, 204)');
@@ -57,6 +57,6 @@ module.exports=async function verifyScenePreferences(context,url){
  await page.evaluate(()=>{Object.assign(ctx.extensionSettings.ImmersiveGroups,{outfitFadeOut:200,outfitFadeIn:200});});
  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>{ctx.extensionSettings.ImmersiveGroups.outfitFadeEnabled=true;window.motion027=null;stage027.changeOutfit('alex.png','Alex/outfit1').then(x=>motion027=x);});await page.waitForFunction(()=>motion027!==null);assert.equal(await page.evaluate(()=>motion027),true);assert.equal(await page.evaluate(()=>nodes027[0].getAnimations().length),0);
  assert.equal(await page.evaluate(()=>JSON.stringify(ctx.chat)===before027),true);
- await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.ig-settings-tabs [role=tab]').count(),10);assert.ok(await page.locator('.ig-automation-summary').evaluate(n=>n.getBoundingClientRect().right<=window.innerWidth));
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.ig-settings-tabs [role=tab]').count(),8);assert.ok(await page.locator('.ig-automation-summary').evaluate(n=>n.getBoundingClientRect().right<=window.innerWidth));
  await page.screenshot({path:require('path').resolve(__dirname,'../artifacts/v027-mobile.png'),fullPage:true});assert.deepEqual(errors,[]);await page.close();
 };

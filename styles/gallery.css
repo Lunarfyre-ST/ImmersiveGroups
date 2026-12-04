@@ -1035,7 +1035,6 @@
  .local-image-modal-header { gap:8px; }
 }
 
-.ig-settings-shell:has(> .ig-settings-tabs > #ig-tab-gallery[aria-selected="true"]) > .ig-settings-toolbar { display:none; }
 .ig-gallery-editor-heading { position:sticky; top:-16px; z-index:1; background:var(--SmartThemeBlurTintColor,#25262b); padding:8px 0; border-bottom:1px solid var(--SmartThemeBorderColor,#555); }
 .ig-gallery-prompt-advanced > summary { cursor:pointer; padding:8px 0; }
 .ig-gallery-prompt-advanced > label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 0; }

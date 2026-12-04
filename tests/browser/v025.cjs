@@ -6,7 +6,6 @@ module.exports=async function verifyDefaults(context,url){
  await page.goto(url+'/?clean');await page.waitForFunction(()=>window.ImmersiveGroups?.getStatus().status==='ready');
  const defaults=await page.evaluate(()=>{const s=ctx.extensionSettings.ImmersiveGroups;return {center:s.settingsTabsCentered,discover:s.autoDiscoverOutfits,basic:s.hideBasicOutfit,locks:s.stageShowLocks,mobileLocks:s.mobileLayoutSettings.stageShowLocks,heightSchema:s.heightSchemaVersion,heights:s.heightProfiles};});
  assert.deepEqual(defaults,{center:true,discover:false,basic:false,locks:false,mobileLocks:false,heightSchema:3,heights:{}});
- assert.equal(await page.locator('.ig-settings-shell').evaluate(n=>n.classList.contains('ig-centered-tabs')),true);
  await page.locator('#prome-enable-vn').check();await page.waitForSelector('#prome-stage-controls',{state:'visible'});
  await page.locator('#ig-tab-outfits').click();await page.locator('#prome-profile-cm').waitFor({state:'visible'});
  assert.equal(await page.locator('#prome-profile-cm').inputValue(),'165');
@@ -17,7 +16,7 @@ module.exports=async function verifyDefaults(context,url){
  assert.deepEqual(discovery,[]);
  // Adding an outfit1 catalog entry must not hide Basic with the new defaults.
  assert.equal(await page.evaluate(async()=>{const m=await import('/scripts/extensions/third-party/ImmersiveGroups/modules/outfit-catalog.js');m.rememberOutfit(ctx.characters[1],'Bea/outfit1');return m.outfitOptions(ctx.characters[1]).some(o=>o.folder==='Bea');}),true);
- await page.locator('#ig-tab-controls').click();const showLocks=page.locator('[data-prome-stage-setting=stageShowLocks]'),note=page.locator('[data-ig-lock-status]');
+ await page.locator('[data-ig-mode=advanced]').click();await page.locator('#ig-tab-interface').click();const showLocks=page.locator('[data-prome-stage-setting=stageShowLocks]'),note=page.locator('[data-ig-lock-status]');
  assert.equal(await showLocks.isChecked(),false);assert.equal(await page.locator('.prome-stage-lock:visible').count(),0);assert.match(await note.textContent(),/automation is off/);
  await showLocks.check();await page.waitForSelector('.prome-stage-lock:visible');assert.match(await page.locator('.prome-stage-lock').first().getAttribute('title'),/API mode is off/);
  // Status must react to each mode without changing any character's saved lock.
@@ -41,9 +40,9 @@ module.exports=async function verifyDefaults(context,url){
  await page.locator('#prome-sprite-shadow-offsetx-restore').click();assert.equal(await page.locator('#prome-sprite-shadow-offsetx-counter').inputValue(),'15');
  await page.locator('#prome-shadow-opacity-reset').click();assert.equal(await page.locator('#prome-shadow-opacity-number').inputValue(),'100');
  await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.prome-vn-settings').evaluate(n=>n.scrollWidth<=n.clientWidth),true);await page.locator('#ig-sprite-shadows').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(__dirname,'../artifacts/v025-shadows-mobile.png')});
- await page.locator('#ig-tab-original').click();await page.locator('#prome-hide-sheld').evaluate(n=>n.closest('details').open=true);assert.match(await page.locator('label[for=prome-hide-sheld]').textContent(),/Ctrl \+ F1/);
+ await page.locator('#ig-tab-interface').click();assert.match(await page.locator('label[for=prome-hide-sheld]').textContent(),/Ctrl \+ F1/);
  await page.keyboard.press('Control+F1');assert.equal(await page.evaluate(()=>ctx.extensionSettings.ImmersiveGroups.hideSheld),true);await page.keyboard.press('Control+F1');assert.equal(await page.evaluate(()=>ctx.extensionSettings.ImmersiveGroups.hideSheld),false);
- await page.locator('#ig-tab-about').click();assert.equal(await page.locator('#ig-pane-about a[href="https://github.com/Lunarfyre-ST"]').count(),1);assert.equal(await page.locator('#ig-pane-about a[href="https://github.com/Lunarfyre-ST/ImmersiveGroups"]').count(),1);assert.equal(await page.locator('#ig-pane-about a[href="https://github.com/Bronya-Rand/Prome-VN-Extension"]').count(),1);
+ await page.locator('#ig-tab-system').click();assert.equal(await page.locator('#ig-pane-about a[href="https://github.com/Lunarfyre-ST"]').count(),1);assert.equal(await page.locator('#ig-pane-about a[href="https://github.com/Lunarfyre-ST/ImmersiveGroups"]').count(),1);assert.equal(await page.locator('#ig-pane-about a[href="https://github.com/Bronya-Rand/Prome-VN-Extension"]').count(),1);
  await page.evaluate(()=>ImmersiveGroupsGallery.openLibrary({type:'outfit'}));const library=page.locator('.ig-unified-library');await library.locator('.ig-library-manage').evaluate(n=>n.open=true);await library.getByRole('button',{name:'Import help',exact:true}).click();const help=library.getByRole('dialog',{name:'Outfit import help',exact:true});
  assert.match(await help.textContent(),/data\/default-user\/characters/);assert.match(await help.textContent(),/Neither action uploads/);assert.equal(await help.getByRole('button',{name:'Choose characters folder',exact:true}).isVisible(),true);
  assert.equal(await help.evaluate(n=>n.scrollWidth<=n.clientWidth),true);await page.screenshot({path:path.join(__dirname,'../artifacts/v025-import-mobile.png')});

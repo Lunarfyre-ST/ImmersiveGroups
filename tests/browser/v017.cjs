@@ -45,7 +45,7 @@ module.exports=async function verifySceneTools(context,url){
  await page.evaluate(()=>{ctx.extensionSettings.ImmersiveGroups.stageShowBackground=true;window.dispatchEvent(new Event('ig-layout-change'));});
  await page.getByRole('button',{name:'Backgrounds and images',exact:true}).click();await page.locator('[data-media-tab=backgrounds]').click();assert.equal(await page.locator('[data-bg-pool=linked]').isVisible(),true);await page.locator('[data-media-tab=images]').click();
  await menu.locator('[data-quick-library]').click();await page.waitForSelector('.ig-gallery-studio');assert.equal(await page.locator('.ig-background-popover').isVisible(),false);
- const card=page.locator('.ig-gallery-image-card').filter({has:page.locator('strong',{hasText:/^forest$/})}).first();await card.getByRole('button',{name:/Details & bindings/}).click();
+ const card=page.locator('.ig-gallery-image-card').filter({has:page.locator('strong',{hasText:/^forest$/})}).first();await card.locator('.ig-library-edit').evaluate(n=>n.open=true);await card.getByRole('button',{name:/Details & bindings/}).click();
  const editor=page.locator('.ig-gallery-editor');assert.equal(await editor.locator('.ig-image-bindings').isVisible(),true);
  await editor.locator('.ig-gallery-binding-list label').filter({hasText:'Alex'}).first().locator('input').check();assert.equal(await editor.getByRole('combobox',{name:'Available in',exact:true}).inputValue(),'bound');
  await editor.locator('.ig-gallery-binding-list label').filter({hasText:'Bea'}).first().locator('input').check();await editor.getByRole('checkbox',{name:'Require all selected characters to be present'}).check();await editor.getByRole('button',{name:'Save image details'}).click();

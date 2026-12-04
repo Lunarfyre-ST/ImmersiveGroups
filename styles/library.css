@@ -250,3 +250,40 @@
 .ig-quick-chip { margin:0; padding:2px 8px; min-height:26px; font-size:12px; max-width:12em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ig-quick-chip[aria-pressed=true] { outline:1px solid var(--SmartThemeQuoteColor,#4a9eff); }
 @media(hover:none) and (pointer:coarse){ .ig-quick-chip { min-height:36px; } }
+
+/* ---- Phase 4B: Library, expression manager and quick image polish ---- */
+/* Tabs: muted inactive tabs, readable count badges, clear active tab (matches the Settings tabs). */
+.ig-unified-library .ig-library-types > button { background:rgba(0,0,0,.28); color:var(--SmartThemeBodyColor,#e8e9ed); color:color-mix(in srgb,var(--SmartThemeBodyColor,#e8e9ed) 75%,transparent); border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.18)); border-bottom-width:3px; }
+.ig-unified-library .ig-library-types > button:hover:not([aria-selected=true]) { background:rgba(var(--ig-accent-gallery),.14); color:var(--SmartThemeBodyColor,#e8e9ed); }
+.ig-unified-library .ig-library-types > button[aria-selected=true] { background:rgba(var(--ig-accent-gallery),.3); color:var(--SmartThemeBodyColor,#fff); font-weight:700; border-color:rgba(var(--ig-accent-gallery),.85); box-shadow:0 0 0 1px rgba(var(--ig-accent-gallery),.35),0 2px 8px rgba(0,0,0,.35); }
+.ig-unified-library .ig-library-types > button small { padding:0 6px; border-radius:999px; background:rgba(255,255,255,.12); font-weight:600; opacity:1; line-height:1.5; }
+/* Header actions sit against the right edge. */
+.ig-unified-library > .local-image-modal-header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.ig-unified-library > .local-image-modal-header > div:first-child { min-width:0; flex:1 1 auto; }
+.ig-unified-library > .local-image-modal-header > .ig-library-header-actions { flex:none; margin-inline-start:auto; justify-content:flex-end; }
+/* Toolbar: the three filter selects share one bordered style. */
+.ig-unified-library .ig-library-toolbar > .ig-library-filter-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:8px 12px; align-items:end; }
+.ig-unified-library .ig-library-toolbar > .ig-library-filter-row[hidden] { display:none; }
+.ig-unified-library .ig-library-toolbar > .ig-library-filter-row > label { display:flex; flex-direction:column; align-items:stretch; gap:4px; min-width:0; }
+.ig-unified-library .ig-library-toolbar > .ig-library-filter-row select { width:100%; min-width:0; padding:4px 8px; border:1px solid var(--SmartThemeBorderColor,rgba(255,255,255,.25)); border-radius:6px; background-color:rgba(0,0,0,.25); color:inherit; font-size:13px; }
+.ig-library-help-tip { flex-basis:100%; order:10; font-size:12px; }
+.ig-library-help-tip > summary { cursor:pointer; opacity:.85; }
+.ig-library-help-tip > small { display:block; margin-top:4px; line-height:1.45; opacity:.8; }
+/* Compact cards: label and character count on one line, two-row description. */
+.ig-library-label-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0; }
+.ig-library-label-row > span { min-width:0; overflow-wrap:anywhere; }
+.ig-library-label-row > .ig-library-count { flex:none; font-size:11px; opacity:.65; }
+.ig-library-card .ig-library-description textarea[rows="2"] { min-height:52px; }
+.ig-library-quick-actions { margin:0; }
+/* Expression manager: inline reset, paired image actions. */
+.ig-expression-help > summary { cursor:pointer; font-size:12px; opacity:.85; }
+.ig-expression-help > small { display:block; margin-top:4px; line-height:1.45; opacity:.8; }
+.ig-expression-image-scale > span { font-size:12px; }
+.ig-expression-scale-row { display:flex; align-items:center; gap:6px; min-width:0; }
+.ig-expression-scale-row > input { flex:1 1 auto; width:auto !important; min-width:0; }
+.ig-expression-scale-row > .menu_button { flex:none; width:auto !important; margin:0; padding:4px 10px; }
+.ig-expression-actions { display:grid !important; grid-template-columns:1fr 1fr; gap:6px; }
+.ig-expression-actions > .menu_button { width:100% !important; min-width:0; margin:0; padding-inline:4px; white-space:normal; }
+.ig-expression-actions > .ig-danger:hover:not(:disabled) { background:rgba(200,60,60,.25); border-color:rgba(220,80,80,.75); color:#ffd6d6; }
+/* Quick images: the library button returns once results exist (the empty state carries its own). */
+.ig-quick-images [data-quick-library][hidden] { display:none; }

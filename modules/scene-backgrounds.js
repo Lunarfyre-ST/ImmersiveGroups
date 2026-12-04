@@ -17,7 +17,7 @@ import * as backgrounds from '../../../../backgrounds.js';
 import { extensionName } from '../constants.js';
 
 let linkedOutfitEpoch=0;
-let imageMenu, mediaPane='backgrounds',linkedNav,linkedCursor='',linkedScope='';
+let imageMenu, mediaPane='backgrounds',linkedNav,linkedCursor='',linkedScope='',lastNativeCurrent='';
 let backgroundGrid,backgroundPool='linked',backgroundView='grid',pickerScope='',backgroundPoolTouched=false;
 let api, panel, picker, popup, dialog, files = [], loading = false, filesLoaded = false, backgroundRevision = 0, defaultController;
 const settings = () => extension_settings[extensionName];
@@ -25,10 +25,38 @@ export const getBackgroundPath = file => backgrounds.getBackgroundPath?.(file) |
 const own = (o,k) => Object.prototype.hasOwnProperty.call(o || {},k);
 const bindings = file => own(settings().backgroundBindings,file) && Array.isArray(settings().backgroundBindings[file]) ? settings().backgroundBindings[file] : [];
 const description = file => own(settings().backgroundDescriptions,file) && typeof settings().backgroundDescriptions[file] === 'string' ? settings().backgroundDescriptions[file] : '';
+function matchBackgroundUrl(url) {
+    if (typeof url !== 'string' || !url) return null;
+    let decoded = url;
+    try { decoded = decodeURIComponent(url); } catch { /* Keep raw URL when not percent-encoded. */ }
+    return files.find(file => url.includes(getBackgroundPath(file)) || url.includes(`backgrounds/${file}`) || decoded.includes(`backgrounds/${file}`)) || null;
+}
+function isIgnoredBackgroundClick(event, node) {
+    if (!node) return true;
+    if (node.dataset.igLinkedManaged === 'true') return false;
+    const control = event.target.closest?.('.jg-button,.mobile-only-menu-toggle');
+    if (control && node.contains(control)) return true;
+    return Boolean(document.getElementById('Backgrounds')?.classList.contains('bg-selection-mode') && node.getAttribute('custom') !== 'true');
+}
+function currentBackground(context = backgroundSceneContext()) {
+    const nativeCurrent = context.current || '';
+    if (nativeCurrent && nativeCurrent !== lastNativeCurrent) {
+        lastNativeCurrent = nativeCurrent;
+        linkedCursor = nativeCurrent;
+    } else if (!nativeCurrent) {
+        lastNativeCurrent = '';
+    }
+    return linkedCursor || nativeCurrent || null;
+}
+function loadBackgroundsIfNeeded() {
+    if (filesLoaded || loading || (!settings().stageShowBackground && !layoutSettings().stageShowBackgroundArrows)) return;
+    loading = true;
+    readBackgrounds().then(favorites).catch(error => console.warn('[ImmersiveGroups]', error.message)).finally(() => { loading = false; });
+}
 export function backgroundSceneContext() {
     const lockedUrl = typeof chat_metadata?.custom_background === 'string' ? chat_metadata.custom_background : '';
     const activeUrl = lockedUrl || backgrounds.background_settings?.url || '';
-    const current = lockedUrl ? files.find(file => activeUrl.includes(getBackgroundPath(file))) || null : backgrounds.background_settings?.name || null;
+    const current = lockedUrl ? matchBackgroundUrl(activeUrl) : backgrounds.background_settings?.name || matchBackgroundUrl(activeUrl);
     const known = knownBackgrounds(files,settings());
     return { current,outfitsEnabled:Boolean(settings().backgroundOutfitsEnabled), locked: Boolean(lockedUrl), automationLocked: Boolean(settings().backgroundAutomationLocked), url: activeUrl,
         library: known.map(file => ({file, available:files.includes(file), description:description(file),outfitPreset:own(settings().backgroundOutfitLinks,file)?settings().backgroundOutfitLinks[file]:'', characterBindings:[...bindings(file)], presetBindings:own(settings().backgroundGroupBindings,file)&&Array.isArray(settings().backgroundGroupBindings[file])?[...settings().backgroundGroupBindings[file]]:[], favorite:(settings().backgroundFavorites || []).includes(file)})) };
@@ -74,7 +102,7 @@ export function pickBackground(file,{automatic=false,isCurrent=()=>true,excludeA
     const proxy=document.createElement('div');proxy.className='bg_example';proxy.hidden=true;proxy.setAttribute('bgfile',file);proxy.setAttribute('custom','false');proxy.dataset.igAutomatic=String(automatic);proxy.dataset.igLinkedManaged='true';
     $(proxy).data('url',`url("${getBackgroundPath(file)}")`);
     document.body.append(proxy);
-    try {proxy.click();bindBackgroundDiagnostic(document.getElementById('bg1'),trace);linkedCursor=file;refreshLinkedArrows();} finally {proxy.remove();}
+    try {proxy.click();bindBackgroundDiagnostic(document.getElementById('bg1'),trace);linkedCursor=file;refreshLinkedArrows();} finally {$(proxy).remove();if(proxy.isConnected)proxy.remove();}
     const result=applyLinkedBackgroundOutfits(file,{isCurrent,excludeAvatars});
     trace.finish({outcome:'requested'});
     return result;
@@ -90,10 +118,11 @@ async function applyLinkedBackgroundOutfits(file,{isCurrent=()=>true,excludeAvat
 function refreshLinkedArrows(){
     if(!linkedNav)return;
     const ctx=getContext(),scope=JSON.stringify([ctx.groupId??null,ctx.getCurrentChatId?.(),api.characters().map(c=>c.avatar)]);
-    if(scope!==linkedScope){linkedScope=scope;linkedCursor='';}
+    if(scope!==linkedScope){linkedScope=scope;linkedCursor='';lastNativeCurrent='';}
     const layout=layoutSettings(),pool=backgroundChoices(files,settings(),api.characters().map(c=>c.avatar)).linked;
     linkedNav.hidden=!settings().enableVN_UI||settings().sheldCharacterControls===false||!layout.stageShowBackgroundArrows;
-    const current=linkedCursor||backgroundSceneContext().current,index=pool.indexOf(current);
+    if(!linkedNav.hidden)loadBackgroundsIfNeeded();
+    const current=currentBackground(),index=pool.indexOf(current);
     for(const button of linkedNav.querySelectorAll('button'))button.disabled=!pool.length||(pool.length===1&&index===0);
 
 }
@@ -105,7 +134,7 @@ export async function requestAutomaticBackground({file,chatId,groupId,isCurrent=
     const valid=()=>isCurrent()&&String(getContext().getCurrentChatId?.())===String(chatId)&&String(getContext().groupId??'')===String(groupId??'')&&!chat_metadata?.custom_background&&!settings().backgroundAutomationLocked&&backgroundRevision===revision;
     if(!valid())return false;await ensureBackgrounds();if(!files.includes(file)||!valid())return false;
     await new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>done(new Error('Background image load timed out')),15000);function done(error){clearTimeout(timer);image.onload=image.onerror=null;error?reject(error):resolve();}image.onload=()=>done();image.onerror=()=>done(new Error('Background image could not load'));image.src=getBackgroundPath(file);});
-    if(!valid())return false;defaultController?.cancel();await pickBackground(file,{automatic:true,isCurrent:valid,excludeAvatars});outcome='completed';return true;
+    if(!valid())return false;defaultController?.cancel();const pending=pickBackground(file,{automatic:true,isCurrent:valid,excludeAvatars});defaultController?.remember(file);await pending;outcome='completed';return true;
     }catch(error){outcome='failed';throw error;}finally{trace.finish({outcome});}
 }
 function favorites() {
@@ -116,10 +145,11 @@ function favorites() {
     const signature=JSON.stringify([characters.map(c=>[c.avatar,c.name]),groups]);
     if(character!==document.activeElement&&character.dataset.signature!==signature){const previous=character.value;character.replaceChildren(new Option('Current chat',''));for(const c of characters)character.append(new Option(c.name,c.avatar));for(const g of groups)character.append(new Option(`Group: ${g.name}`,`preset:${g.id}`));character.value=[...character.options].some(o=>o.value===previous)?previous:'';character.dataset.signature=signature;}
     const preset=groups.find(g=>`preset:${g.id}`===character.value),avatars=preset?preset.members:characters.map(c=>c.avatar),filter=preset?'':character.value;
-    const pools=backgroundChoices(files,settings(),avatars,filter),all=files.filter(file=>!character.value||backgroundIsEligible(backgroundSceneContext().library.find(b=>b.file===file),filter?[filter]:avatars,settings().bindingGroups,false));
+    const context=backgroundSceneContext(),byFile=new Map(context.library.map(b=>[b.file,b]));
+    const pools=backgroundChoices(files,settings(),avatars,filter),all=files.filter(file=>!character.value||backgroundIsEligible(byFile.get(file),filter?[filter]:avatars,settings().bindingGroups,false));
     const choices={...pools,all};if(!backgroundPoolTouched)backgroundPool=pools.linked.length?'linked':pools.starred.length?'starred':'all';for(const button of picker.querySelectorAll('[data-bg-pool]')){const key=button.dataset.bgPool;button.textContent=`${key==='linked'?'Linked':key==='starred'?'Starred':'All'} (${choices[key].length})`;button.setAttribute('aria-pressed',String(backgroundPool===key));}
     const words=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean),entries=choices[backgroundPool].filter(file=>words.every(w=>`${file} ${description(file)}`.toLowerCase().includes(w))).map(file=>({id:file,name:file,description:description(file),src:getBackgroundPath(file)}));
-    backgroundGrid.render(entries,{selected:linkedCursor||backgroundSceneContext().current,view:backgroundView,emptyText:search.value?'No backgrounds match this search.':backgroundPool==='linked'?'No shared links for this selection.':backgroundPool==='starred'?'No starred backgrounds for this selection.':'No backgrounds available.'});
+    backgroundGrid.render(entries,{selected:currentBackground(context),view:backgroundView,emptyText:search.value?'No backgrounds match this search.':backgroundPool==='linked'?'No shared links for this selection.':backgroundPool==='starred'?'No starred backgrounds for this selection.':'No backgrounds available.'});
     const lock=picker.querySelector('[data-bg-model-lock]');lock.setAttribute('aria-pressed',String(Boolean(settings().backgroundAutomationLocked)));lock.innerHTML=settings().backgroundAutomationLocked?'<i class="fa-solid fa-lock" aria-hidden="true"></i>':'<i class="fa-solid fa-lock-open" aria-hidden="true"></i>';lock.title=settings().backgroundAutomationLocked?'Model background changes locked':'Model background changes allowed';
     const memory=picker.querySelector('[data-bg-memory]'),memorySummary=picker.querySelector('[data-bg-memory-summary]');if(memory&&defaultController){memory.textContent=settings().backgroundAutoLoad?'Turn off chat-load background':'Turn on chat-load background';memory.setAttribute('aria-pressed',String(Boolean(settings().backgroundAutoLoad)));memorySummary.textContent=`Chat-load: ${defaultController.summary()}`;}const memoryDetail=picker.querySelector('[data-bg-memory-detail]');if(memoryDetail)memoryDetail.textContent=defaultController?.detail()||'Restores a saved or matching background when opening a chat.';
 }
@@ -166,16 +196,16 @@ async function openLibrary(view={}) {
 }
 export function setupBackgrounds(services) {
     api=services;const s=settings();
-    document.addEventListener('click',event=>{const node=event.target.closest?.('.bg_example');if(!node||node.dataset.igLinkedManaged==='true')return;const file=node.getAttribute('bgfile');queueMicrotask(()=>applyLinkedBackgroundOutfits(file).catch(error=>console.warn('[ImmersiveGroups] Linked outfits:',error.message)));},true);if(!Array.isArray(s.backgroundFavorites))s.backgroundFavorites=[];if(!s.backgroundBindings||typeof s.backgroundBindings!=='object'||Array.isArray(s.backgroundBindings))s.backgroundBindings={};
+    document.addEventListener('click',event=>{const node=event.target.closest?.('.bg_example');if(!node||node.dataset.igLinkedManaged==='true'||isIgnoredBackgroundClick(event,node))return;const file=node.getAttribute('bgfile');queueMicrotask(()=>applyLinkedBackgroundOutfits(file).catch(error=>console.warn('[ImmersiveGroups] Linked outfits:',error.message)));},true);if(!Array.isArray(s.backgroundFavorites))s.backgroundFavorites=[];if(!s.backgroundBindings||typeof s.backgroundBindings!=='object'||Array.isArray(s.backgroundBindings))s.backgroundBindings={};
     if(!s.backgroundDescriptions||typeof s.backgroundDescriptions!=='object'||Array.isArray(s.backgroundDescriptions))s.backgroundDescriptions={};
     if(!s.backgroundGroupBindings||typeof s.backgroundGroupBindings!=='object'||Array.isArray(s.backgroundGroupBindings))s.backgroundGroupBindings={};
     panel=el('div');panel.className='ig-background-controls';
     linkedNav=el('div');linkedNav.id='ig-linked-background-nav';linkedNav.setAttribute('aria-label','Linked background navigation');linkedNav.hidden=true;
-    for(const [direction,label] of [[-1,'Previous linked background'],[1,'Next linked background']]){const button=el('button',direction<0?'‹':'›');button.type='button';button.className='prome-stage-button';button.dataset[direction<0?'bgPrevious':'bgNext']='';button.setAttribute('aria-label',label);button.title=label;button.addEventListener('click',()=>{const file=nextLinkedBackground(files,settings(),api.characters().map(c=>c.avatar),linkedCursor||backgroundSceneContext().current,direction);if(file)try{pickBackground(file);}catch(error){console.warn('[ImmersiveGroups]',error.message);}});linkedNav.append(button);}
+    for(const [direction,label] of [[-1,'Previous linked background'],[1,'Next linked background']]){const button=el('button',direction<0?'‹':'›');button.type='button';button.className='prome-stage-button';button.dataset[direction<0?'bgPrevious':'bgNext']='';button.setAttribute('aria-label',label);button.title=label;button.addEventListener('click',()=>{const file=nextLinkedBackground(files,settings(),api.characters().map(c=>c.avatar),currentBackground(),direction);if(file)try{pickBackground(file);}catch(error){console.warn('[ImmersiveGroups]',error.message);}});linkedNav.append(button);}
     document.getElementById('prome-stage-manage').after(linkedNav);
     window.addEventListener('ig-background-catalog-change',()=>{favorites();refreshLinkedArrows();});
     window.addEventListener('ig-binding-groups-change',()=>{favorites();refreshLinkedArrows();});
-    document.addEventListener('click',event=>{const node=event.target.closest?.('.bg_example');if(node){linkedCursor=node.getAttribute('bgfile')||'';requestAnimationFrame(refreshLinkedArrows);}},true);
+    document.addEventListener('click',event=>{const node=event.target.closest?.('.bg_example');if(node&&!isIgnoredBackgroundClick(event,node)){linkedCursor=node.getAttribute('bgfile')||'';requestAnimationFrame(refreshLinkedArrows);}},true);
     const toggle=el('button');toggle.type='button';toggle.className='prome-stage-button';toggle.title='Backgrounds & images';toggle.setAttribute('aria-label','Backgrounds and images');toggle.innerHTML='<i class="fa-solid fa-image" aria-hidden="true"></i>';panel.append(toggle);api.top.append(panel);
     picker=el('section');picker.className='ig-background-popover';picker.setAttribute('aria-label','Backgrounds and images');picker.innerHTML=`<header><strong>Backgrounds &amp; images</strong><div class="ig-media-header-actions"><button type="button" data-bg-model-lock aria-label="Lock model background changes" aria-pressed="false">🔓</button><button type="button" data-media-close aria-label="Close backgrounds and images">×</button></div></header>
     <div class="ig-media-tabs" data-media-tabs role="tablist" aria-label="Scene media"><button type="button" role="tab" id="ig-media-backgrounds-tab" data-media-tab="backgrounds" aria-controls="ig-media-backgrounds">Backgrounds</button><button type="button" role="tab" id="ig-media-images-tab" data-media-tab="images" aria-controls="ig-media-images">Send image</button></div>
@@ -187,7 +217,7 @@ export function setupBackgrounds(services) {
     picker.querySelector('[data-bg-quick-search]').addEventListener('input',favorites);
     for(const button of picker.querySelectorAll('[data-bg-pool]'))button.addEventListener('click',()=>{backgroundPool=button.dataset.bgPool;backgroundPoolTouched=true;favorites();});
     picker.querySelector('[data-bg-view]').addEventListener('click',event=>{backgroundView=backgroundView==='grid'?'list':'grid';event.currentTarget.setAttribute('aria-pressed',String(backgroundView==='list'));event.currentTarget.setAttribute('aria-label',backgroundView==='list'?'Use background thumbnails':'Use compact background list');favorites();});
-    document.addEventListener('click',event=>{const node=event.target.closest?.('.bg_example');if(node&&node.dataset.igAutomatic!=='true')backgroundRevision++;},true);
+    document.addEventListener('click',event=>{const node=event.target.closest?.('.bg_example');if(node&&!isIgnoredBackgroundClick(event,node)&&node.dataset.igAutomatic!=='true')backgroundRevision++;},true);
     popup=floatingPanel(toggle,picker,{allowOverlap:true});
     picker.querySelector('[data-media-close]').addEventListener('click',()=>popup.close(true));
     for(const tab of picker.querySelectorAll('[data-media-tab]')){
@@ -205,8 +235,8 @@ export function setupBackgrounds(services) {
     dialog=el('dialog');dialog.className='prome-outfit-dialog ig-background-dialog';dialog.innerHTML='<div class="prome-outfit-dialog-header"><h3>Background library</h3><button type="button" class="menu_button" data-bg-close>Close</button></div><div class="prome-outfit-dialog-body"><input type="search" class="text_pole" data-bg-search placeholder="Find a background" aria-label="Find a background"><p data-bg-status role="status"></p><div data-bg-list></div></div>';document.body.append(dialog);
     dialog.querySelector('[data-bg-close]').addEventListener('click',()=>dialog.close());dialog.querySelector('[data-bg-search]').addEventListener('input',renderLibrary);
     document.getElementById('ig-open-backgrounds')?.addEventListener('click',openLibrary);
-    defaultController=setupBackgroundDefaults({settings,characters:api.characters,readFiles:readBackgrounds,pick:pickBackground});
+    defaultController=setupBackgroundDefaults({settings,characters:api.characters,readFiles:readBackgrounds,pick:pickBackground,matchUrl:matchBackgroundUrl});
     // Load once only if the selector is enabled; otherwise the library loads on demand.
-    if(s.stageShowBackground||layoutSettings().stageShowBackgroundArrows)readBackgrounds().then(favorites).catch(error=>console.warn('[ImmersiveGroups]',error.message));
-    window.addEventListener('ig-layout-change',()=>{if((s.stageShowBackground||layoutSettings().stageShowBackgroundArrows)&&!files.length&&!loading){loading=true;readBackgrounds().then(favorites).catch(error=>console.warn('[ImmersiveGroups]',error.message)).finally(()=>loading=false);}});
+    loadBackgroundsIfNeeded();
+    window.addEventListener('ig-layout-change',loadBackgroundsIfNeeded);
 }
