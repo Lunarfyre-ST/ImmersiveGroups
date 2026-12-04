@@ -9,14 +9,15 @@ module.exports=async function verifyScenePreferences(context,url){
  await page.locator('#prome-sheld-last_mes').uncheck();assert.equal(await page.locator('#chat > .mes:not(.prome-hidden-message)').count(),60);
  assert.equal(await page.evaluate(()=>JSON.stringify(ctx.chat)===before027),true);
  assert.equal(await page.locator('#ig-tab-system').textContent(),'System');assert.equal(await page.locator('#ig-pane-original > summary').textContent(),'Legacy / Prome');
- const summary=key=>page.locator(`[data-ig-summary="${key}"]`),scene=key=>page.locator(`[data-scene-setting="${key}"]`);
- assert.equal(await summary('automation').textContent(),'Automation: Off');assert.match(await summary('gallery').textContent(),/^Gallery: On/);
+ const summary=key=>page.locator(`[data-ig-summary="${key}"]`),pill=key=>page.locator(`[data-ig-auto-pill="${key}"]`),scene=key=>page.locator(`[data-scene-setting="${key}"]`);
+ await page.locator('#ig-auto-card-scene').evaluate(n=>n.open=true);await page.locator('#ig-auto-card-gallery').evaluate(n=>n.open=true);
+ assert.equal(await summary('automation').textContent(),'Automation: On');assert.equal(await pill('scene').textContent(),'Off');assert.equal(await pill('gallery').textContent(),'On');
  await scene('enabled').check();await scene('scope').selectOption('speaker');
- assert.equal(await summary('outfits').textContent(),'Outfits: Speaker');await scene('scope').selectOption('all');assert.equal(await summary('outfits').textContent(),'Outfits: All');
- await scene('backgrounds').check();assert.equal(await summary('background').textContent(),'Background: On');await scene('mode').selectOption('api');assert.equal(await summary('mode').textContent(),'Mode: API');
- await page.locator('#ig-gallery-model-prompt input[data-gallery-setting="enabled"]').uncheck();assert.match(await summary('gallery').textContent(),/^Gallery: Off/);
- await scene('enabled').uncheck();assert.equal(await summary('outfits').textContent(),'Outfits: Off');assert.equal(await summary('background').textContent(),'Background: Off');
- await page.evaluate(()=>{ctx.extensionSettings.ImmersiveGroups.gallery.prompt.placement='before';window.dispatchEvent(new Event('ig-gallery-change'));});assert.match(await summary('gallery').textContent(),/Start of message/);
+ assert.equal(await pill('scene').textContent(),'On · Prompt');await scene('scope').selectOption('all');
+ await scene('backgrounds').check();await scene('mode').selectOption('api');assert.equal(await pill('scene').textContent(),'On · API');
+ await page.locator('#ig-gallery-model-prompt input[data-gallery-setting="enabled"]').uncheck();assert.equal(await pill('gallery').textContent(),'Off');
+ await scene('enabled').uncheck();assert.equal(await pill('scene').textContent(),'Off');assert.equal(await summary('automation').textContent(),'Automation: Off');
+ await page.evaluate(()=>{ctx.extensionSettings.ImmersiveGroups.gallery.prompt.placement='before';window.dispatchEvent(new Event('ig-gallery-change'));});assert.equal(await pill('gallery').textContent(),'Off');
  // Button background remains independent when together, optionally inherits when split.
  await page.evaluate(()=>colors027.setCharacterColors('alex.png',{background:'#123456',speak:'#aabbcc',inheritSpeak:true}));
  await page.locator('#ig-tab-interface').click();const setting=key=>key.includes('Fade')?page.locator(`#ig-pane-animations [data-animation-setting="${key}"]`):page.locator(`[data-prome-stage-setting="${key}"]`);
@@ -57,6 +58,6 @@ module.exports=async function verifyScenePreferences(context,url){
  await page.evaluate(()=>{Object.assign(ctx.extensionSettings.ImmersiveGroups,{outfitFadeOut:200,outfitFadeIn:200});});
  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>{ctx.extensionSettings.ImmersiveGroups.outfitFadeEnabled=true;window.motion027=null;stage027.changeOutfit('alex.png','Alex/outfit1').then(x=>motion027=x);});await page.waitForFunction(()=>motion027!==null);assert.equal(await page.evaluate(()=>motion027),true);assert.equal(await page.evaluate(()=>nodes027[0].getAnimations().length),0);
  assert.equal(await page.evaluate(()=>JSON.stringify(ctx.chat)===before027),true);
- await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.ig-settings-tabs [role=tab]').count(),8);assert.ok(await page.locator('.ig-automation-summary').evaluate(n=>n.getBoundingClientRect().right<=window.innerWidth));
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.ig-settings-tabs [role=tab]').count(),7);assert.ok(await page.locator('.ig-automation-summary').evaluate(n=>n.getBoundingClientRect().right<=window.innerWidth));
  await page.screenshot({path:require('path').resolve(__dirname,'../artifacts/v027-mobile.png'),fullPage:true});assert.deepEqual(errors,[]);await page.close();
 };

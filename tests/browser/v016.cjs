@@ -7,7 +7,7 @@ module.exports=async function verifySceneAutomation(context,url){
   document.addEventListener('click',event=>{const node=event.target.closest('.bg_example');if(node){const file=node.getAttribute('bgfile');bgPicks.push(file);native.background_settings.name=file;native.background_settings.url=`url("backgrounds/${file}")`;}});
   window.appendAssistant=(avatar,text)=>{const character=ctx.characters.find(c=>c.avatar===avatar),message={name:character.name,original_avatar:avatar,mes:text,swipe_id:0,swipes:[text]};ctx.chat.push(message);const row=document.createElement('div');row.className='mes';row.setAttribute('mesid',String(ctx.chat.length-1));const body=document.createElement('div');body.className='mes_text';body.innerHTML='<p><em>Action</em> <q>Dialogue</q></p>';body.append(document.createTextNode('\n'+text));row.append(body);document.getElementById('chat').append(row);nativeSnapshots.push(JSON.stringify(ctx.chat));return ctx.chat.length-1;};
  });
- const scene=page.locator('#ig-scene-automation');await scene.waitFor();
+ const scene=page.locator('#ig-scene-automation');await page.locator('#ig-auto-card-scene').evaluate(n=>n.open=true);await scene.waitFor();
  assert.equal(await scene.locator('[data-scene-setting=enabled]').isChecked(),false);assert.equal(await page.evaluate(()=>prompts['ImmersiveGroups.Scene'].prompt),'');
  await scene.locator('[data-scene-setting=enabled]').check();
  await scene.locator('[data-scene-preview-section] > summary').click();await scene.locator('[data-scene-speaker]').selectOption('bea.png');

@@ -1,9 +1,97 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Dedicated Automation & Tracking drawer, routing overview, tracker configurators, and quick manual overrides. */
+/* Dedicated Automation & Tracking drawer, orange cogwheel brand icon, colored collapsible cards, and red/green status pills. */
 
-.ig-automation-drawer-body { display:flex; flex-direction:column; gap:12px; padding:6px 2px; min-width:0; }
+.ig-automation-drawer .ig-settings-brand-icon { color:#eb8f34; margin-inline-end:.35em; font-size:.95em; }
+.ig-automation-drawer-body { display:flex; flex-direction:column; gap:10px; padding:6px 2px; min-width:0; }
 .ig-automation-drawer-body [hidden] { display:none !important; }
 .ig-automation-drawer[data-ui-mode="simple"] .ig-adv { display:none !important; }
+
+/* Single red/green Automation pill in the main ImmersiveGroups drawer */
+.ig-automation-summary > button.ig-auto-master-pill {
+    font-weight:600;
+    border-radius:999px;
+    padding:4px 12px;
+    transition:background-color .15s ease,border-color .15s ease;
+}
+.ig-automation-summary > button.ig-auto-master-pill[data-state="on"],
+.ig-auto-pill[data-state="on"] {
+    background:rgba(68,184,116,.18);
+    border:1px solid rgba(78,204,130,.65);
+    color:#8ef0b5;
+}
+.ig-automation-summary > button.ig-auto-master-pill[data-state="off"],
+.ig-auto-pill[data-state="off"] {
+    background:rgba(217,83,79,.16);
+    border:1px solid rgba(226,102,98,.6);
+    color:#f5a3a0;
+}
+.ig-auto-pill[data-state="neutral"] {
+    background:rgba(150,160,175,.14);
+    border:1px solid rgba(150,160,175,.4);
+    color:var(--SmartThemeBodyColor,#d8dce3);
+}
+
+/* Colored collapsible dropdown cards for each automation category */
+.ig-auto-card {
+    --ig-accent:var(--ig-accent-automation,151,144,194);
+    border:1px solid rgba(var(--ig-accent),.38);
+    border-inline-start:3px solid rgba(var(--ig-accent),.85);
+    border-radius:8px;
+    background-image:linear-gradient(115deg,rgba(var(--ig-accent),.06),transparent 75%);
+    overflow:hidden;
+    min-width:0;
+}
+.ig-auto-card-routing { --ig-accent:var(--ig-accent-controls,190,156,111); }
+.ig-auto-card-scene { --ig-accent:var(--ig-accent-automation,151,144,194); }
+.ig-auto-card-gallery { --ig-accent:var(--ig-accent-gallery,115,170,173); }
+.ig-auto-card-group { --ig-accent:var(--ig-accent-backgrounds,132,171,145); }
+.ig-auto-card-mental { --ig-accent:var(--ig-accent-animations,179,151,198); }
+.ig-auto-card-injection { --ig-accent:var(--ig-accent-layout,122,158,187); }
+.ig-auto-card-quick { --ig-accent:var(--ig-accent-characters,186,137,128); }
+
+.ig-auto-card > summary {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:9px 12px;
+    cursor:pointer;
+    font-weight:600;
+    background-image:linear-gradient(90deg,rgba(var(--ig-accent),.14),transparent 90%);
+    list-style:none;
+    user-select:none;
+}
+.ig-auto-card > summary::-webkit-details-marker { display:none; }
+.ig-auto-card > summary::before {
+    content:"▸";
+    display:inline-block;
+    flex:none;
+    color:rgb(var(--ig-accent));
+    transition:transform .15s ease;
+    margin-inline-end:2px;
+}
+.ig-auto-card[open] > summary::before { transform:rotate(90deg); }
+.ig-auto-card[open] > summary { border-bottom:1px solid rgba(var(--ig-accent),.24); }
+.ig-auto-card-title { flex:1 1 auto; min-width:0; }
+.ig-auto-pill {
+    flex:none;
+    font-size:11px;
+    font-weight:600;
+    line-height:1.2;
+    padding:2px 8px;
+    border-radius:999px;
+    white-space:nowrap;
+}
+.ig-auto-card-body { display:flex; flex-direction:column; gap:10px; padding:10px 12px; min-width:0; }
+.ig-auto-card-body > section.ig-gallery-section,
+.ig-auto-card-body #ig-pane-context > .ig-gallery-section,
+.ig-auto-card-body #ig-automation-gallery > .ig-gallery-section {
+    border:0;
+    background:none;
+    padding:0;
+    margin:0;
+}
+.ig-auto-card-body h4 { margin:0 0 4px; font-size:13px; opacity:.9; }
 
 .ig-routing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:8px 12px; margin:8px 0; }
 .ig-routing-grid > label { display:flex; flex-direction:column; gap:4px; font-size:12px; min-width:0; }
@@ -55,6 +143,7 @@
     .ig-automation-drawer .menu_button,
     .ig-tracker-quick-panel .menu_button,
     .ig-tracker-nudge-row button,
+    .ig-auto-card > summary,
     .ig-tracker-prompt-details > summary,
     .ig-tracker-quick-drawer > summary { min-height:44px; min-width:44px; }
 }

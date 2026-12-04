@@ -3,15 +3,15 @@
 <div class="ig-automation-drawer" id="ig-automation-drawer">
 <div class="inline-drawer">
 <div class="inline-drawer-toggle inline-drawer-header">
-<b><i class="fa-solid fa-robot ig-settings-brand-icon" aria-hidden="true"></i> ImmersiveGroups — Automation &amp; Tracking</b>
+<b><i class="fa-solid fa-gear ig-settings-brand-icon" aria-hidden="true"></i> ImmersiveGroups — Automation &amp; Tracking</b>
 <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
 </div>
 <div class="inline-drawer-content">
 <div class="ig-automation-drawer-body">
-<div class="ig-automation-summary" data-ig-auto-drawer-summary role="status" aria-live="polite" aria-label="Automation and tracking status"></div>
 
-<section class="ig-gallery-section ig-routing-section" id="ig-llm-routing">
-<h4>LLM Routing Overview</h4>
+<details class="ig-auto-card ig-auto-card-routing" id="ig-auto-card-routing" open>
+<summary><span class="ig-auto-card-title">LLM Routing Overview</span><span class="ig-auto-pill" data-ig-auto-pill="routing" data-state="neutral">Default</span></summary>
+<div class="ig-auto-card-body" id="ig-llm-routing">
 <small>Assign a default Connection Profile for background sidecar tasks, or override any task with its own dedicated model. Sidecar calls use SillyTavern’s Connection Manager and never switch your active main chat model.</small>
 <div class="ig-routing-grid">
 <label>Default Automation Connection Profile
@@ -29,16 +29,49 @@
 </div>
 <label class="checkbox_label"><input type="checkbox" data-ig-routing="combineTrackersWhenSameProfile"> <span>Combine Group Tracking &amp; Mental State into one request when using the same Connection Profile</span></label>
 <small data-ig-routing-status role="status"></small>
-</section>
+</div>
+</details>
 
-<section id="ig-pane-context" class="ig-automation-section">
+<details class="ig-auto-card ig-auto-card-scene" id="ig-auto-card-scene">
+<summary><span class="ig-auto-card-title">Scene Commands &amp; Context</span><span class="ig-auto-pill" data-ig-auto-pill="scene" data-state="off">Off</span></summary>
+<div class="ig-auto-card-body">
+<section id="ig-pane-context" class="ig-automation-section"></section>
+</div>
+</details>
+
+<details class="ig-auto-card ig-auto-card-gallery" id="ig-auto-card-gallery">
+<summary><span class="ig-auto-card-title">Gallery Image Prompt</span><span class="ig-auto-pill" data-ig-auto-pill="gallery" data-state="off">Off</span></summary>
+<div class="ig-auto-card-body">
 <div id="ig-automation-gallery"></div>
-</section>
+</div>
+</details>
 
-<section id="ig-group-tracking-host" class="ig-gallery-section ig-tracker-section"></section>
-<section id="ig-mental-tracking-host" class="ig-gallery-section ig-tracker-section"></section>
-<section id="ig-tracker-injection-host" class="ig-gallery-section ig-tracker-section"></section>
-<details id="ig-tracker-quick-drawer-host" class="ig-tracker-quick-drawer"><summary>Quick Manual Override (Presence &amp; Mental State)</summary><div data-ig-tracker-quick-body></div></details>
+<details class="ig-auto-card ig-auto-card-group" id="ig-auto-card-group">
+<summary><span class="ig-auto-card-title">Group Tracking (Presence &amp; Away)</span><span class="ig-auto-pill" data-ig-auto-pill="group" data-state="off">Off</span></summary>
+<div class="ig-auto-card-body">
+<section id="ig-group-tracking-host" class="ig-tracker-section"></section>
+</div>
+</details>
+
+<details class="ig-auto-card ig-auto-card-mental" id="ig-auto-card-mental">
+<summary><span class="ig-auto-card-title">Mental State Tracking (Capped Nudges)</span><span class="ig-auto-pill" data-ig-auto-pill="mental" data-state="off">Off</span></summary>
+<div class="ig-auto-card-body">
+<section id="ig-mental-tracking-host" class="ig-tracker-section"></section>
+</div>
+</details>
+
+<details class="ig-auto-card ig-auto-card-injection" id="ig-auto-card-injection">
+<summary><span class="ig-auto-card-title">Tracker Prompt Injection</span><span class="ig-auto-pill" data-ig-auto-pill="injection" data-state="off">Off</span></summary>
+<div class="ig-auto-card-body">
+<section id="ig-tracker-injection-host" class="ig-tracker-section"></section>
+</div>
+</details>
+
+<details class="ig-auto-card ig-auto-card-quick" id="ig-tracker-quick-drawer-host">
+<summary><span class="ig-auto-card-title">Quick Manual Override (Presence &amp; Mental State)</span><span class="ig-auto-pill" data-ig-auto-pill="quick" data-state="neutral">Manual</span></summary>
+<div class="ig-auto-card-body" data-ig-tracker-quick-body></div>
+</details>
+
 </div>
 </div>
 </div>

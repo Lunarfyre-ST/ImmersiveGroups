@@ -193,9 +193,14 @@ unrelated failures separately rather than expanding a small task silently.
 
 ## Releases and references
 
-`version.js` is the release source of truth. Use
-`node scripts/set-version.mjs <version>` to synchronize release metadata;
-update README and release notes separately.
+`version.js` is the release source of truth. When bumping the version:
+
+1. Run `node scripts/set-version.mjs <version>` to synchronize `version.js`,
+   `manifest.json`, `package.json`, `package-lock.json`, and `html/settings.html`.
+2. Add `docs/RELEASE_<version>.md` summarizing the user-facing changes (matching
+   prior `docs/RELEASE_*.md` files) and update `README.md` if needed.
+3. Update any hardcoded release version assertions in `tests/browser/` (such as
+   `v034.cjs`, `v035.cjs`, and `viewport-overflow.cjs`) and run `npm run check`.
 
 Consult relevant release notes, `docs/TRANSFERS.md`, `docs/TRANSFER_FORMAT.md`,
 `docs/IMPORT_EXPORT_REVIEW_0.3.4.md`, and `CREDITS.md` when their subject is affected.

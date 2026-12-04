@@ -27,37 +27,41 @@ export function setupSettingsShell() {
         const drawer=document.getElementById('ig-automation-drawer');if(!drawer)return;
         const body=drawer.querySelector('.inline-drawer-content');
         if(body&&getComputedStyle(body).display==='none')drawer.querySelector('.inline-drawer-toggle')?.click();
+        const card=focusTarget?.closest?.('details.ig-auto-card');if(card)card.open=true;
         (focusTarget||drawer).scrollIntoView({block:'nearest'});
+    }
+    function setPill(el,text,state,title){
+        if(!el)return;
+        if(el.textContent!==text)el.textContent=text;
+        el.dataset.state=state;
+        if(title!==undefined)el.title=title;
     }
     function showAutomation(){
         const root=extension_settings[extensionName],s=automationSettings(root.sceneAutomation),g=root.gallery||{};
-        const gt=root.groupTracking||{},mt=root.mentalTracking||{};
-        const placement={auto:'Auto',before:'Start of message',after:'End of message'}[g.prompt?.placement]||'End of message';
-        const fields=[
-            ['automation',`Automation: ${s.enabled?'On':'Off'}`,s.enabled,'Master switch for outfit and background automation. Opens Automation & Tracking drawer.'],
-            ['mode',`Mode: ${s.mode==='api'?'API':'Prompt'}`,s.enabled,'Configured scene automation mode.'],
-            ['outfits',`Outfits: ${s.enabled&&s.outfits?s.scope==='speaker'?'Speaker':'All':'Off'}`,s.enabled&&s.outfits,'Active outfit automation scope.'],
-            ['background',`Background: ${s.enabled&&s.backgrounds?'On':'Off'}`,s.enabled&&s.backgrounds,'Background automation.'],
-            ['gallery',`Gallery: ${g.enabled!==false&&g.prompt?.enabled?'On':'Off'} | ${placement}`,g.enabled!==false&&g.prompt?.enabled,'Gallery image instructions and requested command placement. Image rendering has its own switch in Gallery.'],
-            ['groupTrack',`Group Track: ${gt.enabled?'On':'Off'}`,Boolean(gt.enabled),'Group presence & away tracking.'],
-            ['mentalTrack',`Mental Track: ${mt.enabled?'On':'Off'}`,Boolean(mt.enabled),'Mental state & stat nudge tracking.'],
-        ];
-        const hosts=[status,document.querySelector('[data-ig-auto-drawer-summary]')].filter(Boolean);
-        for(const host of hosts){
-            for(const [key,text,on,title] of fields){let pill=host.querySelector(`[data-ig-summary="${key}"]`);if(!pill){pill=document.createElement('button');pill.type='button';pill.dataset.igSummary=key;pill.dataset.igGoto={automation:'context',mode:'context',outfits:'outfits',background:'backgrounds',gallery:'gallery',groupTrack:'group-track',mentalTrack:'mental-track'}[key];host.append(pill);}if(pill.textContent!==text)pill.textContent=text;pill.dataset.enabled=String(Boolean(on));pill.title=title;}
-            if(s.enabled&&isCommandless(s))for(const [key,text,on] of [['automation','Automation: Off (context only)',false],['mode','Mode: Descriptions only',true],['outfits',`Outfits: ${s.outfits?'Current descriptions':'Off'}`,s.outfits],['background',`Background: ${s.backgrounds?'Current description':'Off'}`,s.backgrounds]]){const pill=host.querySelector(`[data-ig-summary="${key}"]`);if(pill){pill.textContent=text;pill.dataset.enabled=String(on);pill.title='Scene reference only. Model outfit and background changes are disabled.';}}
-        }
+        const gt=root.groupTracking||{},mt=root.mentalTracking||{},inj=root.trackerInjection||{},rt=root.automationRouting||{};
+        const galleryOn=g.enabled!==false&&Boolean(g.prompt?.enabled);
+        const groupOn=Boolean(gt.enabled),mentalOn=Boolean(mt.enabled);
+        const anyOn=Boolean(s.enabled||galleryOn||groupOn||mentalOn);
+        // Main ImmersiveGroups drawer keeps only a single red/green Automation indicator.
+        let mainPill=status.querySelector('[data-ig-summary="automation"]');
+        if(!mainPill){mainPill=document.createElement('button');mainPill.type='button';mainPill.className='ig-auto-master-pill';mainPill.dataset.igSummary='automation';mainPill.dataset.igGoto='context';status.replaceChildren(mainPill);}
+        setPill(mainPill,`Automation: ${anyOn?'On':'Off'}`,anyOn?'on':'off','Click to open ImmersiveGroups — Automation & Tracking.');
+        mainPill.dataset.enabled=String(anyOn);
+        // Per-card toggle indicators inside the Automation & Tracking drawer.
+        const drawer=document.getElementById('ig-automation-drawer');
+        if(!drawer)return;
+        const hasProfile=Boolean(rt.defaultProfile||rt.sceneProfile||rt.groupTrackingProfile||rt.mentalTrackingProfile);
+        setPill(drawer.querySelector('[data-ig-auto-pill="routing"]'),hasProfile?'Configured':'Unset',hasProfile?'on':'neutral');
+        const sceneText=!s.enabled?'Off':isCommandless(s)?'Context only':`On · ${s.mode==='api'?'API':'Prompt'}`;
+        setPill(drawer.querySelector('[data-ig-auto-pill="scene"]'),sceneText,s.enabled?'on':'off');
+        setPill(drawer.querySelector('[data-ig-auto-pill="gallery"]'),galleryOn?'On':'Off',galleryOn?'on':'off');
+        setPill(drawer.querySelector('[data-ig-auto-pill="group"]'),groupOn?'On':'Off',groupOn?'on':'off');
+        setPill(drawer.querySelector('[data-ig-auto-pill="mental"]'),mentalOn?'On':'Off',mentalOn?'on':'off');
+        const injActive=(groupOn&&inj.injectGroupState!==false)||(mentalOn&&inj.injectMentalState!==false);
+        setPill(drawer.querySelector('[data-ig-auto-pill="injection"]'),injActive?'Active':'Off',injActive?'on':'off');
     }
     for(const name of ['ig-automation-state-change','ig-gallery-change','ig-layout-change','ig-tracker-state-change','ig-routing-change'])window.addEventListener(name,showAutomation);
     eventSource.on(event_types.SETTINGS_UPDATED,showAutomation);showAutomation();
-    document.querySelector('[data-ig-auto-drawer-summary]')?.addEventListener('click',event=>{
-        const pill=event.target.closest('[data-ig-goto]');if(!pill)return;
-        const target=pill.dataset.igGoto;
-        if(target==='group-track')document.getElementById('ig-group-tracking-host')?.scrollIntoView({block:'nearest'});
-        else if(target==='mental-track')document.getElementById('ig-mental-tracking-host')?.scrollIntoView({block:'nearest'});
-        else if(target==='context')document.getElementById('ig-pane-context')?.scrollIntoView({block:'nearest'});
-        else document.getElementById(`ig-tab-${target}`)?.click();
-    });
     const showLayout=()=>{
         const s=extension_settings[extensionName], active=mobileLayout()?'mobile':'desktop';
         const forced=s.layoutMode==='desktop'||s.layoutMode==='mobile';

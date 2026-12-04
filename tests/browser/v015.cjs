@@ -2,7 +2,7 @@ const assert=require('assert/strict'),path=require('path');
 module.exports=async function verifySettingsReorganization(context,url){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForFunction(()=>window.ImmersiveGroups?.getStatus().status==='ready');
  const tabs=page.locator('.ig-settings-tabs [role=tab]');
- assert.deepEqual(await tabs.allTextContents(),['Interface','Characters','Sprites','Backgrounds','Gallery','Animations','Automation','System']);
+ assert.deepEqual(await tabs.allTextContents(),['Interface','Characters','Sprites','Backgrounds','Gallery','Animations','System']);
  assert.equal(await page.locator('#ig-tab-interface').getAttribute('aria-selected'),'true');
  await page.locator('#ig-tab-interface').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#ig-tab-outfits').getAttribute('aria-selected'),'true');
  await page.keyboard.press('End');assert.equal(await page.locator('#ig-tab-system').getAttribute('aria-selected'),'true');
